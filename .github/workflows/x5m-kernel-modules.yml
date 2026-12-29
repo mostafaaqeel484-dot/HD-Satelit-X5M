@@ -16,7 +16,7 @@ permissions:
 jobs:
   kbuild:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Install ARM64 kernel build dependencies
@@ -35,21 +35,24 @@ jobs:
           test -f work/kernel/common_drivers/include/linux/amlogic/aml_mbox.h
           test -f work/kernel/common_drivers/include/uapi/amlogic/aml_kt.h
           test -f work/kernel/include/uapi/linux/map_to_7segment.h
-      - name: Prepare the S905X5M-compatible kernel build tree
+      - name: Build the pinned OE-A kernel and generate Module.symvers
         run: |
           set -euo pipefail
           make -C work/kernel O="$PWD/work/kernel-out" ARCH=arm64 \
             CROSS_COMPILE=aarch64-linux-gnu- gtxcombo_defconfig
+          # A full kernel+module build is required: modules_prepare alone has no
+          # complete Module.symvers and cannot validate real inter-module ABI symbols.
           make -C work/kernel O="$PWD/work/kernel-out" ARCH=arm64 \
-            CROSS_COMPILE=aarch64-linux-gnu- -j2 modules_prepare
-      - name: Compile the independent public X5M modules
+            CROSS_COMPILE=aarch64-linux-gnu- -j"$(nproc)" Image modules
+          test -s work/kernel-out/Module.symvers
+      - name: Compile the independent public X5M modules with strict modpost
         run: |
           set -euo pipefail
           source_root="$PWD/meta-local/recipes-local/x5m-open-kmods/files/drivers"
           for module in display seckey irwakeup; do
             echo "===== Building x5m $module ====="
             make -C work/kernel O="$PWD/work/kernel-out" ARCH=arm64 \
-              CROSS_COMPILE=aarch64-linux-gnu- KBUILD_MODPOST_WARN=1 \
+              CROSS_COMPILE=aarch64-linux-gnu- \
               M="$source_root/$module" modules
           done
           test -s "$source_root/display/x5m_display.ko"
