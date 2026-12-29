@@ -120,7 +120,9 @@ def output_path(root: Path, value: str, label: str) -> Path:
     p = Path(value)
     if not p.is_absolute():
         p = root / p
-    p = p.absolute()
+    # Resolve parent symlinks as well: a seemingly harmless output path must not
+    # redirect into /dev, /sys or /proc.
+    p = p.resolve(strict=False)
     if str(p).startswith(("/dev/", "/sys/", "/proc/")):
         fail(f"{label} must be a regular file path, never a device path: {p}")
     if p.exists() and stat.S_ISBLK(p.stat().st_mode):
