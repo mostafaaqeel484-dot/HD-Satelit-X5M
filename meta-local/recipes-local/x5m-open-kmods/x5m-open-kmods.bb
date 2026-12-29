@@ -43,6 +43,7 @@ do_install() {
         O=${STAGING_KERNEL_BUILDDIR} \
         KBUILD_EXTRA_SYMBOLS="${KBUILD_EXTRA_SYMBOLS}" \
         MODLIB="${D}${KERNEL_MODULE_INSTALL_PREFIX}" \
+        DEPMOD=echo \
         INSTALL_FW_PATH="${D}${firmwaredir}" \
         modules_install
 }
