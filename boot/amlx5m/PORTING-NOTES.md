@@ -1,42 +1,58 @@
 # amlx5m boot system — HD Satelit port
 
-This directory contains the complete upstream `amlx5m/` boot-system source tree from
-`3bdlios/x5m-images`, imported byte-for-byte. It is kept separate from the HD Satelit
-GPL-2.0-only layer and recipes.
+This port keeps the original `amlx5m/` boot system from
+`3bdlios/x5m-images` separate from the HD Satelit GPL-2.0-only sources and recipes.
+The imported boot-system source remains GPL-3.0-only.
 
-## Included original components
+## Original X5M boot components
 
-- `init`: dedicated initramfs init, eMMC protection, USB/SD discovery and slot switch_root
-- `lib/amlx5m/`: graphical boot menu and recovery, DRM display, Arabic/English UI,
-  storage and slot management, remote learning, Android handling and image validation
-- `boot/aml_autoscript.txt` and `tools/mkscript.py`: vendor U-Boot startup scripts
-- `tools/mkbootimg.py`: kernel/recovery Android boot-image v0 builder
-- `tools/build-initramfs.sh`: initramfs builder
+- `init`: initramfs init, eMMC read-only protection, USB/SD discovery and slot switch_root
+- `lib/amlx5m/`: graphical DRM boot menu and recovery, Arabic/English UI, storage and slots,
+  remote learning, Android handling and boot-image validation
+- `boot/aml_autoscript.txt` and `tools/mkscript.py`: vendor U-Boot script generation
+- `tools/mkbootimg.py`: Android boot-image v0 builder for kernel and recovery
+- `tools/build-initramfs.sh`: amlx5m initramfs builder
 - `slot/`: slot confirmation, clean shutdown and checked boot-system updater
-- `enigma2/X5MBoot/`: Enigma2 control plugin for menu settings, update and recovery
-- `share/`: boot-menu fonts and logos, including HD Satelit
+- `enigma2/X5MBoot/`: Enigma2 control plugin for startup settings, update and recovery
 
-## Provenance and license
+## HD Satelit integration now present
 
-- Upstream: https://github.com/3bdlios/x5m-images
-- Exact upstream revision: see `UPSTREAM-REVISION.txt`
-- License: GPL-3.0-only; see `COPYING` and upstream notices.
-- Original copyrights and file contents are preserved.
+- `meta-local/conf/machine/hdsx5m.conf`: dedicated S905X5M/S7D machine based on the
+  OE-Alliance 6.0 SC2/Amlogic SD base, with the X5M kernel/media revisions pinned.
+- `meta-local/classes/x5m-images.bbclass`: the original X5M tar-rootfs image class,
+  including the X5M name check and PAM fix.
+- `meta-local/recipes-local/amlx5m/amlx5m-boot-system.bb`: packages the original Enigma2
+  X5M Boot plugin, support modules, checked updater, startup/recovery services and artwork.
+- `image/x5m-usb-image.py`: creates a regular USB/SD disk-image file with the original
+  FAT boot partition, raw 64 MiB kernel partition, ext4 slot-data partition and STARTUP
+  records. It does not open physical block devices.
+- `image/hdsx5m-build-image.json` and `image/README-X5M-USB.md`: pinned boot-kernel
+  download, per-board DTB input and image build instructions.
+- `boot/amlx5m-platform/`: original X5M Enigma2 control scripts and boot-menu artwork.
+  The X5M Boot plugin has one local typo correction in its save-state callback
+  (`told` to `old`) so saving settings does not raise a NameError.
 
-## Integration status
+## Provenance and licensing
 
-The original boot-system source is present in this repository, but is not yet integrated
-into the HD Satelit image build. Next steps are to add the X5M boot packages and initramfs
-assembly, reproduce the boot/data partition layout and STARTUP records, and connect the
-existing HDS image recipe to the X5M image packager without changing the original menu,
-recovery, slot or update behavior.
+- Upstream repository: https://github.com/3bdlios/x5m-images
+- Exact imported revision: see `UPSTREAM-REVISION.txt`
+- Boot-system source: GPL-3.0-only (see `COPYING` and upstream notices).
+- Original copyright headers and source notices are retained.
+- This GPL-3.0 boot integration remains isolated from HD Satelit's GPL-2.0-only sources.
 
-The U-Boot environment autostart operation must remain opt-in. No environment write is
-part of build, installation or first boot. If a user explicitly enables power-on USB
-autostart, preserve the upstream backup/restore procedure and first validate the exact
-U-Boot environment on the target model. Android user partitions must never be mounted
-read-write or altered.
+## Safety and outstanding validation
 
-No eMMC flashing route is in scope. Do not publish an installable image until USB-only
-boot, Android fallback, three-failure recovery, update fallback and Android preservation
-have passed hardware tests.
+The vendor U-Boot autostart operation remains opt-in. The build, package installation and
+first boot do not alter U-Boot environment variables. The user-visible opt-in path retains
+the original environment backup/restore checks.
+
+The boot initramfs marks the internal eMMC read-only before presenting the menu. Android
+user partitions are not mounted read-write. This branch contains no eMMC installation or
+flashing path; the image assembler only creates regular files.
+
+The image has **not** yet been built or tested on the physical receiver. The exact-board
+`dtb.img` must be supplied from the working X5M device/media; do not substitute an X3, X4,
+or another board DTB. Remaining validation includes BitBake parsing/build, USB U-Boot
+discovery, partition growth, Enigma2 start confirmation, Android fallback, the three-failure
+recovery path, boot-image update rollback, DVB/GX1137 operation and Android preservation.
+Do not publish an installable image until those checks pass.
