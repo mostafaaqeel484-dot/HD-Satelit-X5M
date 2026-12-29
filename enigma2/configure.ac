@@ -272,7 +272,7 @@ dnl starnet-twin4000 = STARNET Twin 4000 (S905X3), a GT Combo C20 board with the
 dnl tree, booted only from a USB stick like hk1box, same kernel and media modules (TWF1712A, 17.12.2026).
 AC_MSG_CHECKING([whether boxtype $BOXTYPE is a GT Media board with the Amlogic frame decoder])
 case "$BOXTYPE" in
-	gtcombo|gtxcombo|xcyber|hk1box|mecoolk5|starnet-twin4000)
+	gtcombo|gtxcombo|xcyber|hk1box|mecoolk5|starnet-twin4000|hdsx5m)
 		AC_DEFINE([HAVE_DREAMBOX_MESON],[1],[Define to 1 on Dreambox One and Two (dreamone, dreamtwo; meson64): dreamaudio sound, tsync clock, ALSA volume, meson64 stream types, VIDEO_SET_FRAME pictures, sysfs video output])
 		AC_DEFINE([HAVE_HDS_AMLOGIC],[1],[Define to 1 on GT Media GT Combo and GTX Combo (gtcombo, gtxcombo; Amlogic SM1): the live picture of the main decoder through the Amlogic frame device])
 		AC_MSG_RESULT([yes])
