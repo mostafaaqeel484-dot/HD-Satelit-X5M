@@ -23,6 +23,7 @@ inherit module
 # The source artifact is an IPK containing a single kernel module. Do not ask
 # BitBake's generic unpacker to treat the package as a source archive.
 S = "${WORKDIR}"
+SRC_URI += "file://x5m-tuner"
 do_unpack[noexec] = "1"
 do_configure[noexec] = "1"
 do_compile[noexec] = "1"
@@ -91,9 +92,14 @@ PY
 
     install -D -m 0644 "$module" \
         "${D}${nonarch_base_libdir}/modules/${KERNEL_VERSION}/extra/gx1137/gx1137_x5m.ko"
+    # Manual/diagnostic entry point only. It is not registered in rcS until the
+    # exact receiver DTB has been verified; it checks the real FE ioctl before
+    # loading x5m_nim and configuring the demux path.
+    install -D -m 0755 ${WORKDIR}/x5m-tuner "${D}${sbindir}/x5m-tuner"
 }
 
 # Keep the requested recipe name as a small meta-package; kernel-module-split
 # owns the actual .ko subpackage and its depmod integration.
 ALLOW_EMPTY:${PN} = "1"
-RDEPENDS:${PN} = "kernel-module-gx1137-x5m-${KERNEL_VERSION}"
+RDEPENDS:${PN} = "kernel-module-gx1137-x5m-${KERNEL_VERSION} python3-core"
+FILES:${PN} += "${sbindir}/x5m-tuner"
