@@ -18,13 +18,21 @@ The imported boot-system source remains GPL-3.0-only.
 ## HD Satelit integration now present
 
 - `meta-local/conf/machine/hdsx5m.conf`: dedicated S905X5M/S7D machine based on the
-  OE-Alliance 6.0 SC2/Amlogic SD base, with the X5M kernel/media revisions pinned.
+  OE-Alliance 6.0 SC2/Amlogic SD base, with the X5M kernel/media revisions pinned and the
+  `x5m` machine override enabled. The recipe is now an explicit dependency of the image.
 - `meta-local/classes/x5m-images.bbclass`: the original X5M tar-rootfs image class,
   including the X5M name check and PAM fix.
 - `meta-local/recipes-local/amlx5m/amlx5m-boot-system.bb`: packages the original Enigma2
   X5M Boot plugin, support modules, checked updater, startup/recovery services and artwork.
 - The original learned-remote flow is packaged too: `x5m-ir-keymap`, its udev rule and
   `ir-wakeup.py`; the deep-standby wake helper still requires the matching X5M wake module.
+- `x5m-cpufreq` is installed at the original runlevel, and the original
+  `x5m-audio-compat` package supplies the initial HDMI audio routing and ALSA compatibility.
+- The OE-Alliance 6.0 Amlogic kernel already carries the common SC2 demux, HDMI colour/PHY
+  and S7D second-picture changes. The port adds the missing X5M-specific kernel patch
+  `0103-drivers-x5m-display-and-proc-stb.patch` through the dynamic `amlogic-layer`
+  append, plus the X5M-only non-DT source-name rewrite. The patch exposes Enigma2 OSD scaling,
+  /proc/stb values, S905X5M chipset/boxtype identification and stable DVB adapter ordering.
 - `image/x5m-usb-image.py`: creates a regular USB/SD disk-image file with the original
   FAT boot partition, raw 64 MiB kernel partition, ext4 slot-data partition and STARTUP
   records. It does not open physical block devices.
@@ -52,9 +60,10 @@ The boot initramfs marks the internal eMMC read-only before presenting the menu.
 user partitions are not mounted read-write. This branch contains no eMMC installation or
 flashing path; the image assembler only creates regular files.
 
-The GitHub Actions packager checks have passed, including an end-to-end synthetic USB disk
-image build with a temporary rootfs, kernel and DTB. This validates the packaging script only;
-it is not a BitBake build and does not verify the receiver boot chain.
+The GitHub Actions checks have passed, including an end-to-end synthetic USB disk-image
+build with a temporary rootfs, kernel and DTB. They also check the machine/profile/package
+wiring, shell/Python syntax and patch-file format. This is not a BitBake build and does not
+verify that the kernel patch applies to the pinned source or that the receiver boot chain works.
 
 The image has **not** yet been built or tested on the physical receiver. The exact-board
 `dtb.img` must be supplied from the working X5M device/media; do not substitute an X3, X4,
@@ -63,10 +72,10 @@ or another board DTB.
 The original upstream X5M layer documents additional vendor inputs that are not in its public
 source tree and are not yet packaged in this HD Satelit port: the unchanged GX1137 vendor core
 object, six video/TEE/supplicant/loader files, and the prebuilt record-route library whose
-source still needs matching. The X5M kernel-module bundle, NIM/front-panel support, CA key
-module and deep-standby IR wake module must be integrated and checked against kernel 5.15.196.
-The original Enigma2 box-name patch and OE-Alliance branding/remote append files also remain
-outside this boot-only integration. Do not substitute unrelated modules or firmware.
+source still needs matching. The X5M kernel-module bundle, GX1137/NIM/front-panel modules, CA
+key module and deep-standby IR wake module must be integrated and checked against kernel
+5.15.196. The original Enigma2 box-name patch and OE-Alliance branding/remote append files
+also remain outside this integration. Do not substitute unrelated modules or firmware.
 
 Remaining validation includes a real BitBake build, exact-board USB U-Boot discovery, partition
 growth, Enigma2 start confirmation, Android fallback, three-failure recovery, boot-image update
