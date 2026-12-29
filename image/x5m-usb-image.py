@@ -339,7 +339,9 @@ def main() -> None:
             marker.write_text(f"amlx5m {version}\n", encoding="ascii")
 
         copy_to_fat(boot_image, marker, "/amlx5m/amlx5m.id")
-        copy_to_fat(boot_image, kernel_path, "/amlx5m/kernel.img")
+        kernel_file = work / "kernel.img"
+        kernel_file.write_bytes(kernel)
+        copy_to_fat(boot_image, kernel_file, "/amlx5m/kernel.img")
         recovery_file = work / "recovery.img"
         recovery_file.write_bytes(recovery)
         copy_to_fat(boot_image, recovery_file, "/recovery.img")
