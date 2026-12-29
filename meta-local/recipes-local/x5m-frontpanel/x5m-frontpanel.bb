@@ -26,6 +26,8 @@ do_install() {
     install -d ${D}${FD}
     install -m 0644 ${S}/X5MFrontDisplay/__init__.py ${D}${FD}/__init__.py
     install -m 0644 ${S}/X5MFrontDisplay/plugin.py ${D}${FD}/plugin.py
+    install -m 0644 ${S}/X5MFrontDisplay/plugin.png ${D}${FD}/plugin.png
+    install -m 0644 ${S}/X5MFrontDisplay/plugin-fhd.png ${D}${FD}/plugin-fhd.png
 }
 
 FILES:${PN} = "${sysconfdir}/init.d/x5m-frontpanel ${sysconfdir}/rcS.d/S50x5m-frontpanel ${libdir}/x5m/frontpanel.py ${FD}"
