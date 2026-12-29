@@ -61,7 +61,8 @@ jobs:
               assert checked == image
 
               recovery = bytearray(checked)
-              struct.pack_into("<II", recovery, 12, *pack.RECOVERY_ADDRS)
+              struct.pack_into("<I", recovery, 12, pack.RECOVERY_ADDRS[0])
+              struct.pack_into("<I", recovery, 20, pack.RECOVERY_ADDRS[1])
               recovery_path = Path(temp) / "recovery.img"
               recovery_path.write_bytes(recovery)
               assert pack.check_boot_image(recovery_path, pack.RECOVERY_ADDRS, "recovery.img") == bytes(recovery)
