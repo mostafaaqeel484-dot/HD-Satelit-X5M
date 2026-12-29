@@ -1,0 +1,139 @@
+name: Build HD Satelit X5M USB image
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - work/x5m-usb-port
+    paths:
+      - "meta-local/**"
+      - "enigma2/**"
+      - "skin/**"
+      - "boot/amlx5m/**"
+      - "boot/amlx5m-platform/**"
+      - "image/**"
+      - "work/x5m-input/dtb.img"
+      - ".github/workflows/x5m-build-image.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hdsatelit-x5m-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    env:
+      BB_NUMBER_THREADS: "2"
+      PARALLEL_MAKE: "-j2"
+    steps:
+      - name: Checkout HD Satelit X5M port
+        uses: actions/checkout@v4
+        with:
+          ref: work/x5m-usb-port
+          fetch-depth: 1
+
+      - name: Check inputs and runner capacity
+        run: |
+          set -euo pipefail
+          test -s work/x5m-input/dtb.img
+          python3 - <<'PY'
+          import struct
+          from pathlib import Path
+          p = Path("work/x5m-input/dtb.img")
+          b = p.read_bytes()
+          assert len(b) == 90240
+          magic, size = struct.unpack_from(">II", b)
+          assert magic == 0xd00dfeed and size == len(b)
+          print("Receiver DTB header and size verified")
+          PY
+          echo "RAM:"
+          free -h
+          echo "Disk before cleanup:"
+          df -h /
+          # Free the preinstalled runner image; the OE build needs substantial workspace.
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/hostedtoolcache/CodeQL \
+            /usr/local/share/powershell /usr/local/lib/node_modules /usr/share/swift \
+            /opt/ghc /usr/local/.ghcup
+          echo "Disk after cleanup:"
+          df -h /
+
+      - name: Install OpenEmbedded build dependencies
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
+            build-essential chrpath cpio debianutils diffstat file gawk gcc git iputils-ping \
+            libacl1 liblz4-tool locales python3 python3-git python3-jinja2 python3-pexpect \
+            python3-pip python3-subunit socat texinfo unzip wget xz-utils zstd \
+            autoconf automake bison bzip2 cmake curl cvs flex g++ gcc-multilib \
+            g++-multilib gettext help2man libglib2.0-dev libncurses-dev libssl-dev \
+            libtool libxml2-dev make patch perl perl-modules pkg-config rsync \
+            sudo tar wget xterm zip dosfstools mtools e2fsprogs util-linux device-tree-compiler
+          sudo locale-gen en_US.UTF-8
+          sudo update-locale LANG=en_US.UTF-8
+          echo "LANG=en_US.UTF-8" >> "$GITHUB_ENV"
+          echo "LC_ALL=en_US.UTF-8" >> "$GITHUB_ENV"
+
+      - name: Fetch pinned OE-Alliance build environment
+        run: |
+          set -euo pipefail
+          git clone -b 6.0 https://github.com/oe-alliance/build-enviroment.git build-enviroment
+          cd build-enviroment
+          git checkout 1535ababccf743f9936117cee074ce1863fc829f
+          git submodule update --init --recursive
+
+      - name: Install HD Satelit layers and local source trees
+        run: |
+          set -euo pipefail
+          cd build-enviroment
+          rm -rf meta-local
+          cp -a "$GITHUB_WORKSPACE/meta-local" meta-local
+          sudo mkdir -p /hds
+          sudo chown "$USER":"$USER" /hds
+          cp -a "$GITHUB_WORKSPACE/skin/usr" /hds/skin
+          cp -a "$GITHUB_WORKSPACE/enigma2" /hds/hdsatelit-image
+          cd /hds/hdsatelit-image
+          git init -b main
+          git config user.name "HD Satelit build"
+          git config user.email "build@hdsatelit.invalid"
+          git add -A -f
+          git -c user.name="HD Satelit build" -c user.email="build@hdsatelit.invalid" commit -m "HD Satelit X5M build source"
+
+      - name: Initialize X5M BitBake configuration
+        run: |
+          set -euo pipefail
+          cd build-enviroment
+          make MACHINEBUILD=hdsx5m DISTRO=hdsatelit init
+          BUILD_DIR="$GITHUB_WORKSPACE/build-enviroment/builds/hdsatelit/release/hdsx5m"
+          test -d "$BUILD_DIR"
+          printf '\nBB_NUMBER_THREADS = "2"\nPARALLEL_MAKE = "-j2"\n' >> "$BUILD_DIR/conf/local.conf"
+          printf '\nBB_NUMBER_THREADS = "2"\nPARALLEL_MAKE = "-j2"\n' >> site.conf
+
+      - name: Build HD Satelit X5M root filesystem
+        run: |
+          set -euo pipefail
+          cd build-enviroment/builds/hdsatelit/release/hdsx5m
+          source ./env.source
+          bitbake hdsatelit-image
+
+      - name: Assemble the USB image
+        run: |
+          set -euo pipefail
+          python3 image/x5m-usb-image.py --config image/hdsx5m-build-image.json
+          test -s dist/hdsatelit-x5m.img.zip
+          test -s dist/hdsatelit-x5m.img.zip.sha256
+          unzip -t dist/hdsatelit-x5m.img.zip
+          sha256sum -c dist/hdsatelit-x5m.img.zip.sha256
+
+      - name: Upload flashable image artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hdsatelit-x5m-img
+          path: |
+            dist/hdsatelit-x5m.img.zip
+            dist/hdsatelit-x5m.img.zip.sha256
+          if-no-files-found: error
+          retention-days: 14
