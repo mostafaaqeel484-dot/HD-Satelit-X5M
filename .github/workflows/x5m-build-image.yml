@@ -130,6 +130,8 @@ jobs:
         run: |
           set -euo pipefail
           cd build-enviroment/builds/hdsatelit/release/hdsx5m
+          # OE-Alliance env.source expects this variable to exist under Bash nounset.
+          export BB_NO_NETWORK="${BB_NO_NETWORK:-0}"
           source ./env.source
           bitbake hdsatelit-image
 
