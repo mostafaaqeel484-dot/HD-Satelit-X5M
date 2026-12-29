@@ -61,5 +61,7 @@ jobs:
               while IFS= read -r -d '' module; do
                 echo "--- module: $module ---"
                 modinfo "$module" | grep -E '^(filename|name|vermagic|depends|license|description):' || true
+                echo "--- symbol CRCs ---"
+                modprobe --dump-modversions "$module" || true
               done
           done
