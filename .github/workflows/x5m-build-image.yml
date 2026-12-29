@@ -13,7 +13,6 @@ on:
       - "boot/amlx5m-platform/**"
       - "image/**"
       - "work/x5m-input/dtb.img"
-      - ".github/workflows/x5m-build-image.yml"
 
 permissions:
   contents: read
@@ -96,6 +95,16 @@ jobs:
           cd build-enviroment
           rm -rf meta-local
           cp -a "$GITHUB_WORKSPACE/meta-local" meta-local
+
+          # The boot recipe resolves FILESEXTRAPATHS and PV relative to
+          # build-enviroment/boot. Stage the checked-out X5M source trees there.
+          mkdir -p boot
+          rm -rf boot/amlx5m boot/amlx5m-platform
+          cp -a "$GITHUB_WORKSPACE/boot/amlx5m" boot/amlx5m
+          cp -a "$GITHUB_WORKSPACE/boot/amlx5m-platform" boot/amlx5m-platform
+          test -s boot/amlx5m/VERSION
+          test -s boot/amlx5m/enigma2/X5MBoot/plugin.py
+          test -s boot/amlx5m-platform/X5MLook.py
 
           # OE-Alliance 6.0 discovers MACHINE configs only under meta-brands.
           # Register the HD Satelit X5M machine as its own brand layer.
