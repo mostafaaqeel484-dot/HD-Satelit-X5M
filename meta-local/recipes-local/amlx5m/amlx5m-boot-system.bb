@@ -12,7 +12,10 @@ SRC_URI = "file://amlx5m/ file://amlx5m-platform/"
 PV = "${@open(d.expand('${THISDIR}/../../../boot/amlx5m/VERSION')).read().strip()}"
 S = "${UNPACKDIR}"
 
-inherit allarch update-rc.d
+PACKAGE_ARCH = "${MACHINE_ARCH}"
+COMPATIBLE_MACHINE = "^hdsx5m$"
+
+inherit update-rc.d
 
 INITSCRIPT_PACKAGES = "${PN}"
 INITSCRIPT_NAME:${PN} = "amlx5m-ok"
@@ -47,8 +50,10 @@ do_install() {
     install -m 0755 ${S}/amlx5m/slot/amlx5m-ok ${D}${sysconfdir}/init.d/amlx5m-ok
     install -m 0755 ${S}/amlx5m/slot/amlx5m-sync ${D}${sysconfdir}/init.d/amlx5m-sync
     install -m 0755 ${S}/amlx5m-platform/x5m-multiboot ${D}${sysconfdir}/init.d/x5m-multiboot
+    install -m 0755 ${S}/amlx5m-platform/x5m-hdd ${D}${sysconfdir}/init.d/x5m-hdd
     install -m 0755 ${S}/amlx5m-platform/x5m-reboot ${D}${sysconfdir}/init.d/x5m-reboot
     ln -s x5m-reboot ${D}${sysconfdir}/init.d/x5m-reboot-prepare
+    ln -s ../init.d/x5m-hdd ${D}${sysconfdir}/rcS.d/S30x5m-hdd
     ln -s ../init.d/x5m-multiboot ${D}${sysconfdir}/rcS.d/S41x5m-multiboot
     ln -s ../init.d/x5m-reboot-prepare ${D}${sysconfdir}/rc6.d/S35x5m-reboot-prepare
     ln -s ../init.d/x5m-reboot ${D}${sysconfdir}/rc6.d/S89x5m-reboot
@@ -79,7 +84,7 @@ pkg_postrm:${PN}:append() {
 
 FILES:${PN} = "${E2_PLUGIN} ${E2_COMPONENTS}/X5MLook.py ${bindir}/amlx5m-update \
     ${sbindir}/x5m-autostart ${libdir}/amlx5m ${sysconfdir}/init.d \
-    ${sysconfdir}/rcS.d/S41x5m-multiboot ${sysconfdir}/rc6.d \
+    ${sysconfdir}/rcS.d/S30x5m-hdd ${sysconfdir}/rcS.d/S41x5m-multiboot ${sysconfdir}/rc6.d \
     ${X5M_DATA} ${docdir}/amlx5m"
 
-RDEPENDS:${PN} = "python3-core python3-ctypes util-linux-blkid"
+RDEPENDS:${PN} = "python3-core python3-ctypes util-linux-blkid util-linux-sfdisk e2fsprogs-mke2fs"
