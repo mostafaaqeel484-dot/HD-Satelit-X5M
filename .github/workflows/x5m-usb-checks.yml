@@ -48,7 +48,7 @@ jobs:
           header = struct.pack(
               "<8s10I16s512s32s1024s",
               b"ANDROID!", len(kernel), 0x02000000, len(ramdisk), 0x01000000,
-              0, 0, 0x00F00000, 0x00010000, 2048, 0, 0,
+              0, 0x00F00000, 0x00010000, 2048, 0, 0,
               b"amlx5m test", b"console=ttyS0 amlx5m=1", sha.digest(), b""
           )
           page = lambda b: b + b"\0" * (-len(b) % 2048)
