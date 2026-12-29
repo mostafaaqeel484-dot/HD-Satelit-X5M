@@ -46,6 +46,7 @@ jobs:
           ca_sources = module_root / "seckey" / "main.c"
           display_source = module_root / "display" / "x5m_display.c"
           ir_source = module_root / "irwakeup" / "x5m_ir_wakeup.c"
+          nim_source = module_root / "nim" / "nim-metadata.c"
           module_make = (module_root / "Makefile").read_text()
 
           assert 'MACHINEOVERRIDES =. "hdsx5m:x5m:"' in machine
@@ -57,11 +58,11 @@ jobs:
           assert audio_recipe.is_file()
           assert frontpanel_recipe.is_file() and ca_recipe.is_file()
           assert "x5m-open-kmods" in ca_recipe.read_text()
-          assert "x5m_display" in open_modules and "x5m_seckey" in open_modules and "x5m_ir_wakeup" in open_modules
+          assert "x5m_display" in open_modules and "x5m_seckey" in open_modules and "x5m_ir_wakeup" in open_modules and "x5m_nim" in open_modules
           assert 'DEPENDS += "virtual/kernel"' in open_modules
           assert "gx1137" in open_modules.lower()
-          assert all(x.is_file() for x in (ca_sources, display_source, ir_source))
-          assert all(x in module_make for x in ("display", "seckey", "irwakeup"))
+          assert all(x.is_file() for x in (ca_sources, display_source, ir_source, nim_source))
+          assert all(x in module_make for x in ("display", "seckey", "irwakeup", "nim"))
           assert "SUBDIRS := display seckey irwakeup" in module_make
           print("X5M machine, model guard, kernel patch, audio, front-panel, CA and independent module sources: OK")
           PY
