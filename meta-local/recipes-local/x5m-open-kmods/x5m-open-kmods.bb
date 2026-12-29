@@ -16,7 +16,9 @@ PACKAGE_ARCH = "${MACHINE_ARCH}"
 
 inherit module
 
+DEPENDS += "virtual/kernel"
 EXTRA_OEMAKE += "KERNEL_SRC=${STAGING_KERNEL_DIR}"
+KERNEL_MODULE_AUTOLOAD += "x5m_display x5m_seckey"
 
 # Each subdirectory is a standalone external module. The wrapper Makefile
 # builds them separately so the missing gx1137-core.o_shipped is never requested.
