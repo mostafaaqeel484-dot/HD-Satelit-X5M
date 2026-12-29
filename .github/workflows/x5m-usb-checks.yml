@@ -52,7 +52,7 @@ jobs:
           assert "0103-drivers-x5m-display-and-proc-stb.patch" in kernel_append
           assert "do_x5m_names" in kernel_append
           assert audio_recipe.is_file()
-          assert "DEPENDS += \\"virtual/kernel\\"" in open_modules
+          assert 'DEPENDS += "virtual/kernel"' in open_modules
           assert "gx1137" in open_modules.lower()
           assert all(x.is_file() for x in (ca_sources, display_source, ir_source))
           assert all(x in module_make for x in ("display", "seckey", "irwakeup"))
