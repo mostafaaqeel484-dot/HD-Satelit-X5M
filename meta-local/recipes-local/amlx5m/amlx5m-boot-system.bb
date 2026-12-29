@@ -37,6 +37,10 @@ do_install() {
     install -d ${D}${bindir} ${D}${sbindir}
     install -m 0755 ${S}/amlx5m/slot/amlx5m-update ${D}${bindir}/amlx5m-update
     install -m 0755 ${S}/amlx5m-platform/x5m-autostart ${D}${sbindir}/x5m-autostart
+    install -m 0755 ${S}/amlx5m-platform/x5m-ir-keymap ${D}${sbindir}/x5m-ir-keymap
+    install -d ${D}${libdir}/x5m ${D}${sysconfdir}/udev/rules.d
+    install -m 0755 ${S}/amlx5m-platform/ir-wakeup.py ${D}${libdir}/x5m/ir-wakeup.py
+    install -m 0644 ${S}/amlx5m-platform/81-x5m-remote.rules ${D}${sysconfdir}/udev/rules.d/81-x5m-remote.rules
 
     # Python modules used by the plugin and recovery/update helpers.
     install -d ${D}${libdir}/amlx5m/amlx5m
@@ -83,8 +87,8 @@ pkg_postrm:${PN}:append() {
 }
 
 FILES:${PN} = "${E2_PLUGIN} ${E2_COMPONENTS}/X5MLook.py ${bindir}/amlx5m-update \
-    ${sbindir}/x5m-autostart ${libdir}/amlx5m ${sysconfdir}/init.d \
+    ${sbindir}/x5m-autostart ${sbindir}/x5m-ir-keymap ${libdir}/x5m ${libdir}/amlx5m ${sysconfdir}/udev/rules.d ${sysconfdir}/init.d \
     ${sysconfdir}/rcS.d/S30x5m-hdd ${sysconfdir}/rcS.d/S41x5m-multiboot ${sysconfdir}/rc6.d \
     ${X5M_DATA} ${docdir}/amlx5m"
 
-RDEPENDS:${PN} = "python3-core python3-ctypes python3-fcntl util-linux-blkid util-linux-sfdisk e2fsprogs-mke2fs"
+RDEPENDS:${PN} = "python3-core python3-ctypes python3-fcntl util-linux-blkid util-linux-sfdisk e2fsprogs-mke2fs ir-keytable"
