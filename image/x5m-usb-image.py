@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import glob
 import json
 import math
 import os
@@ -65,7 +66,15 @@ def safe_input(root: Path, value: str, label: str, required: bool = True) -> Pat
     p = Path(value)
     if not p.is_absolute():
         p = root / p
-    p = p.resolve()
+    raw = str(p)
+    if any(ch in raw for ch in "*?["):
+        matches = sorted(Path(name).resolve() for name in glob.glob(raw) if Path(name).is_file())
+        if len(matches) > 1:
+            fail(f"{label} pattern matched more than one file; narrow the pattern: " +
+                 ", ".join(str(x) for x in matches))
+        p = matches[0] if matches else p
+    else:
+        p = p.resolve()
     if not p.is_file():
         if required:
             fail(f"{label} input does not exist: {p}")
