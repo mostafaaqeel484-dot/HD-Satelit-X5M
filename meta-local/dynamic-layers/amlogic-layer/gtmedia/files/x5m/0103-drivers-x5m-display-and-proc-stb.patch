@@ -133,38 +133,24 @@ Signed-off-by: FARES3NZI
  
 --- a/drivers/platform/gtx-stb-info.c
 +++ b/drivers/platform/gtx-stb-info.c
-@@ -3,6 +3,7 @@
+@@ -3,4 +3,5 @@
  #include <linux/of.h>
  #include <linux/proc_fs.h>
  #include <linux/seq_file.h>
 +#include <linux/x5m-box.h>
- 
- static int gtx_info_show(struct seq_file *seq, void *unused)
- {
-@@ -13,9 +14,12 @@
- static int __init gtx_stb_info_init(void)
+ #include <linux/amlogic/media/registers/cpu_version.h>
+@@ -38,8 +39,10 @@ static int __init gtx_stb_info_init(void)
  {
  	struct proc_dir_entry *stb, *info;
--	const char *model;
-+	const char *model, *chipset = "s905x3";
+ 	const char *model;
  
 -	if (of_machine_is_compatible("gtmedia,gt-combo"))
 +	if (box_is_x5m()) {
 +		model = "x5m";
-+		chipset = "s905x5m";
 +	} else if (of_machine_is_compatible("gtmedia,gt-combo"))
  		model = "gtcombo";
  	else if (of_machine_is_compatible("gtmedia,gtx-combo"))
  		model = "gtxcombo";
-@@ -32,7 +36,7 @@
- 	if (!info || !proc_mkdir("audio", stb) || !proc_mkdir("fp", stb) || !proc_mkdir("power", stb) ||
- 	    !proc_create_single_data("model", 0444, info, gtx_info_show, (void *)model) ||
- 	    !proc_create_single_data("boxtype", 0444, info, gtx_info_show, (void *)model) ||
--	    !proc_create_single_data("chipset", 0444, info, gtx_info_show, "s905x3")) {
-+	    !proc_create_single_data("chipset", 0444, info, gtx_info_show, (void *)chipset)) {
- 		proc_remove(stb);
- 		return -ENOMEM;
- 	}
 --- /dev/null
 +++ b/include/linux/x5m-box.h
 @@ -0,0 +1,21 @@
@@ -179,7 +165,7 @@ Signed-off-by: FARES3NZI
 +/* The X5M boxes (S905X5M) keep their own device tree: the SoC tells them. */
 +static inline bool box_is_x5m(void)
 +{
-+	return of_machine_is_compatible("amlogic, s7d");
++	return of_machine_is_compatible("amlogic,s7d");
 +}
 +
 +/* On-screen display, /proc/stb and the DVB adapters as Enigma2 expects them. */

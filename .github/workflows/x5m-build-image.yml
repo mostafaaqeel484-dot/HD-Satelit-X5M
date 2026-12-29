@@ -183,6 +183,13 @@ jobs:
           test -f "$GITHUB_WORKSPACE/build-enviroment/meta-oe-alliance/meta-brands/meta-amlogic/conf/machine/include/amlsd.inc"
           grep -q 'meta-brands/meta-amlogic' "$BUILD_DIR/conf/bblayers.conf"
 
+      - name: Restore sstate-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: build-enviroment/builds/hdsatelit/sstate-cache
+          key: x5m-sstate-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: x5m-sstate-
+
       - name: Build HD Satelit X5M root filesystem
         run: |
           set -euo pipefail
@@ -203,7 +210,18 @@ jobs:
           # that is not part of the USB image source set. Mask only that recipe for this
           # X5M image build so an unavailable optional binary cannot abort global parsing.
           printf '\nBBMASK += "meta-local/recipes-local/servere-media/jellyfin-server_12[.]4[.]bb"\n' >> conf/local.conf
-          bitbake hdsatelit-image
+          timeout -s INT -k 10m 5h bitbake hdsatelit-image
+
+      - name: Show sstate-cache size
+        if: always()
+        run: du -sh build-enviroment/builds/hdsatelit/sstate-cache || true
+
+      - name: Save sstate-cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: build-enviroment/builds/hdsatelit/sstate-cache
+          key: x5m-sstate-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Assemble the USB image
         run: |
