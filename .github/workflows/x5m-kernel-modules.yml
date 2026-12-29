@@ -49,7 +49,7 @@ jobs:
         run: |
           set -euo pipefail
           source_root="$PWD/meta-local/recipes-local/x5m-open-kmods/files/drivers"
-          for module in display seckey irwakeup; do
+          for module in display seckey irwakeup nim; do
             echo "===== Building x5m $module ====="
             make -C work/kernel O="$PWD/work/kernel-out" ARCH=arm64 \
               CROSS_COMPILE=aarch64-linux-gnu- \
@@ -58,6 +58,8 @@ jobs:
           test -s "$source_root/display/x5m_display.ko"
           test -s "$source_root/seckey/x5m_seckey.ko"
           test -s "$source_root/irwakeup/x5m_ir_wakeup.ko"
+          test -s "$source_root/nim/x5m_nim.ko"
           modinfo "$source_root/display/x5m_display.ko" >/dev/null
           modinfo "$source_root/seckey/x5m_seckey.ko" >/dev/null
           modinfo "$source_root/irwakeup/x5m_ir_wakeup.ko" >/dev/null
+          modinfo "$source_root/nim/x5m_nim.ko" >/dev/null
