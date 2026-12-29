@@ -71,7 +71,7 @@ jobs:
             autoconf automake bison bzip2 cmake curl cvs flex g++ gcc-multilib \
             g++-multilib gettext help2man libglib2.0-dev libncurses-dev libssl-dev \
             libtool libxml2-dev make patch perl perl-modules pkg-config rsync \
-            sudo tar wget xterm zip dosfstools mtools e2fsprogs util-linux device-tree-compiler
+            sudo tar wget xterm zip dosfstools mtools e2fsprogs util-linux device-tree-compiler subversion
           sudo locale-gen en_US.UTF-8
           sudo update-locale LANG=en_US.UTF-8
           echo "LANG=en_US.UTF-8" >> "$GITHUB_ENV"
