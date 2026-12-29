@@ -1,0 +1,60 @@
+# HD Satelit X5M — removable USB boot image
+
+This packager follows the original `amlx5m` S905X5M layout. It creates a regular disk-image
+file and ZIP archive for a USB stick or SD card. It never opens a physical `/dev/sdX` device
+and never writes to eMMC.
+
+## Required build inputs
+
+1. Build the HD Satelit root filesystem with `MACHINE=hdsx5m`. The default configuration
+   expects:
+   `tmp/deploy/images/hdsx5m/hdsatelit-image-hdsx5m.tar.bz2`.
+2. Put the exact board's `dtb.img` at `work/x5m-input/dtb.img`. Use the DTB from the same
+   working X5M receiver / its original X5M USB medium. Do not substitute an S905X3, X4, or
+   another board's DTB.
+3. The X5M boot kernel is downloaded automatically from the upstream `amlx5m 0.9.8` release
+   when the configured local file is absent. The download is checked against the pinned
+   SHA-256 in `hdsx5m-build-image.json`. A compatible local file may be supplied instead;
+   the checksum and Android boot-image header are still validated.
+
+The recovery image is derived from the same validated kernel image by changing only the two
+load-address fields, exactly as the upstream amlx5m updater does. The boot-image SHA-1 id
+does not cover those load-address header fields.
+
+## Build the USB image
+
+Install the host tools `sfdisk`, `dosfstools`, `mtools`, `e2fsprogs`, and `tar`, then run:
+
+```sh
+sudo python3 image/x5m-usb-image.py
+```
+
+The output is `dist/hdsatelit-x5m.img.zip`, plus the raw `.img` and a SHA-256 sidecar.
+The target output must not exist already; move or remove an old output explicitly before
+rebuilding.
+
+## Resulting media layout
+
+| Partition | Format / label | Purpose |
+|---|---|---|
+| 1 | FAT32 `AMLX5BOOT` | U-Boot script, DTB, boot-menu kernel and recovery |
+| 2 | raw 64 MiB | kernel partition used by Enigma2 MultiBoot / ofgwrite |
+| 3 | ext4 `AMLX5DATA` | `linuxrootfs1` to `linuxrootfs4`, plus boot-system state |
+
+The amlx5m initramfs grows partition 3 on first boot according to the size of the actual USB
+device. When sufficient free space remains, the original `x5m-hdd` service creates optional
+partition 4 (ext4 label `hdd`) for recordings/media. Smaller USB devices may have no partition
+4, as in the upstream design.
+
+## Safety / status
+
+- The U-Boot script in the FAT partition does not call `saveenv`.
+- The default build does not enable the opt-in U-Boot power-on autostart operation.
+- The initramfs protects the internal eMMC block devices read-only before the boot menu runs.
+- This is a USB/SD image only; no eMMC installer or eMMC update image is produced.
+- Do not flash it to a receiver until the DTB, U-Boot USB discovery, recovery/fallback and
+  complete hardware boot path have been checked on the exact X5M model.
+
+The imported boot-system source and license provenance are recorded in
+`boot/amlx5m/UPSTREAM-REVISION.txt`. The HD Satelit integration remains a port under test,
+not a claim that the image has already been built or tested on hardware.
