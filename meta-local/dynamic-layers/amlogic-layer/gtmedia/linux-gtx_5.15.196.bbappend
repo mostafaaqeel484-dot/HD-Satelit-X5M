@@ -41,6 +41,33 @@ do_configure:append:hk1box() {
         grep -q "^CONFIG_$c=m" ${B}/.config || bbfatal "hk1box: CONFIG_$c nu e modul in .config"
     done
 }
+
+# X5M / S905X5M (S7D): extend the common SC2 kernel with the native Enigma2 OSD,
+# /proc/stb status interfaces and deterministic adapter-0 allocation. The generic
+# OE-A 6.0 layer already supplies the SC2 demux sharing, file demux, HDMI colour/PHY
+# and 2160p PiP patches; do not apply the duplicate X5M copies of those patches.
+FILESEXTRAPATHS:prepend:x5m := "${THISDIR}/files/x5m:"
+SRC_URI:append:x5m = " file://0103-drivers-x5m-display-and-proc-stb.patch"
+PR:append:x5m = ".hdsx5m1"
+
+# The S905X5M DTB is supplied by the receiver, but the shared kernel source still
+# contains generic amlx3sd identifiers in its non-DT code. Rename only this machine;
+# keep the device-tree compatibles and other Amlogic SD machines unchanged.
+do_x5m_names() {
+    case ":${OVERRIDES}:" in
+        *:x5m:*) ;;
+        *) exit 0 ;;
+    esac
+    cd ${S}
+    for f in $(grep -rlE 'amlx[34]sd' --include='*.c' --include='*.h' --include='Kconfig' --include='Makefile' \
+               drivers include sound common_drivers 2>/dev/null); do
+        case "$f" in */dts/*) continue ;; esac
+        sed -i -e 's/oe-alliance,amlx[34]sd/x5m,amlx5m/g' -e 's/amlx[34]sd/amlx5m/g' "$f"
+    done
+}
+do_x5m_names[dirs] = "${S}"
+addtask x5m_names after do_patch before do_configure
+
 # STARNET Twin 4000 (TWF1712A, 17.12.2026): the starnet-twin4000 machine has the gtcombo override, so the pinned GT Combo
 # kernel above; in addition our device tree (files/sm1_s905x3_starnet_twin4000.dts, a difference over the GT Combo one),
 # put next to the other Amlogic device trees and built with them.
