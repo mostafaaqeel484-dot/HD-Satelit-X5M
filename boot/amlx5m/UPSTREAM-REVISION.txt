@@ -1,0 +1,10 @@
+Upstream project: https://github.com/3bdlios/x5m-images
+Upstream path: amlx5m/
+Upstream branch: main
+Upstream commit: 8d560b74e80256049cac4884e63e6a1eee89a204
+Imported on: 2026-12-29
+Imported files: 50
+Total source bytes: 1183485
+Method: byte-for-byte Git blob import. Original source paths are preserved below this directory.
+
+The source boot system is GPL-3.0-only. See COPYING and README.md.
