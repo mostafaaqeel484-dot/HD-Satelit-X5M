@@ -177,26 +177,23 @@ jobs:
           BUILD_DIR="$GITHUB_WORKSPACE/build-enviroment/builds/hdsatelit/release/hdsx5m"
           test -d "$BUILD_DIR"
           printf '\nBB_NUMBER_THREADS = "2"\nPARALLEL_MAKE = "-j2"\n' >> "$BUILD_DIR/conf/local.conf"
+          # Pin cache directories to the exact BitBake TOPDIR used for this MACHINE.
+          printf '\nSSTATE_DIR = "${TOPDIR}/sstate-cache"\nDL_DIR = "${TOPDIR}/downloads"\n' >> "$BUILD_DIR/conf/local.conf"
           printf '\nBB_NUMBER_THREADS = "2"\nPARALLEL_MAKE = "-j2"\n' >> site.conf
           # hdsx5m.conf reuses the shared Amlogic SD machine include from this layer.
           printf '\nBBLAYERS += "%s"\n' "$GITHUB_WORKSPACE/build-enviroment/meta-oe-alliance/meta-brands/meta-amlogic" >> "$BUILD_DIR/conf/bblayers.conf"
           test -f "$GITHUB_WORKSPACE/build-enviroment/meta-oe-alliance/meta-brands/meta-amlogic/conf/machine/include/amlsd.inc"
           grep -q 'meta-brands/meta-amlogic' "$BUILD_DIR/conf/bblayers.conf"
 
-      - name: Restore sstate-cache
+      - name: Restore BitBake sstate and downloads
         uses: actions/cache/restore@v4
         with:
-          path: /tmp/x5m-sstate-cache
-          key: x5m-sstate-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: x5m-sstate-
-
-      - name: Reuse restored sstate-cache
-        run: |
-          set -euo pipefail
-          mkdir -p build-enviroment/builds/hdsatelit/sstate-cache
-          if [ -d /tmp/x5m-sstate-cache ]; then
-            rsync -a /tmp/x5m-sstate-cache/ build-enviroment/builds/hdsatelit/sstate-cache/
-          fi
+          path: |
+            build-enviroment/builds/hdsatelit/release/hdsx5m/sstate-cache
+            build-enviroment/builds/hdsatelit/release/hdsx5m/downloads
+          key: x5m-oe-cache-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            x5m-oe-cache-
 
       - name: Build HD Satelit X5M root filesystem
         run: |
@@ -220,23 +217,20 @@ jobs:
           printf '\nBBMASK += "meta-local/recipes-local/servere-media/jellyfin-server_12[.]4[.]bb"\n' >> conf/local.conf
           timeout -s INT -k 10m 5h bitbake hdsatelit-image
 
-      - name: Show sstate-cache size
-        if: always()
-        run: du -sh build-enviroment/builds/hdsatelit/sstate-cache || true
-
-      - name: Prepare stable sstate-cache snapshot
+      - name: Show BitBake cache sizes
         if: always()
         run: |
-          mkdir -p /tmp/x5m-sstate-cache
-          rsync -a --delete --exclude='hashserv.db*' \
-            build-enviroment/builds/hdsatelit/sstate-cache/ /tmp/x5m-sstate-cache/
+          du -sh build-enviroment/builds/hdsatelit/release/hdsx5m/sstate-cache || true
+          du -sh build-enviroment/builds/hdsatelit/release/hdsx5m/downloads || true
 
-      - name: Save sstate-cache
+      - name: Save BitBake sstate and downloads
         if: always()
         uses: actions/cache/save@v4
         with:
-          path: /tmp/x5m-sstate-cache
-          key: x5m-sstate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            build-enviroment/builds/hdsatelit/release/hdsx5m/sstate-cache
+            build-enviroment/builds/hdsatelit/release/hdsx5m/downloads
+          key: x5m-oe-cache-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Assemble the USB image
         run: |
