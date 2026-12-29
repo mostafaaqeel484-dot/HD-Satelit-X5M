@@ -11,6 +11,6 @@
   "work": "work/x5m-usb-image-work",
   "image_name": "hdsatelit-x5m.img",
   "output": "dist/hdsatelit-x5m.img.zip",
-  "boot_partition_mib": 128,
+  "boot_partition_mib": 256,
   "data_min_mib": 768
 }
