@@ -1,5 +1,26 @@
 # HD Satelit X5M — removable USB boot image
 
+## Capture the exact board DTB from the working X5M receiver
+
+Before building a receiver-specific image, capture the live DTB from the same X5M
+device that is already booting successfully. Do not use an X3/X4 DTB or another
+X5M board's DTB.
+
+Copy `tools/x5m-capture-board.sh` to `/tmp/x5m-capture-board.sh` on the receiver
+(for example, using FTP), then run:
+
+```sh
+sh /tmp/x5m-capture-board.sh
+```
+
+The script reads `/sys/firmware/fdt` (or decompiles the live device tree if only
+the filesystem tree is available), records the model/compatible strings and
+kernel/module metadata, and writes `/tmp/x5m-board-capture.tar.gz`. It does not
+write eMMC, change U-Boot variables, or alter partitions. Transfer that archive
+to the build workspace; use its `dtb.img` as the `dtb` input in
+`image/hdsx5m-build-image.json`.
+
+
 This packager follows the original `amlx5m` S905X5M layout. It creates a regular disk-image
 file and ZIP archive for a USB stick or SD card. It never opens a physical `/dev/sdX` device
 and never writes to eMMC.
