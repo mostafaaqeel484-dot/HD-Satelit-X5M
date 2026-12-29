@@ -41,6 +41,7 @@ jobs:
           audio_recipe = Path("meta-local/recipes-local/x5m-audio-compat/x5m-audio-compat.bb")
           frontpanel_recipe = Path("meta-local/recipes-local/x5m-frontpanel/x5m-frontpanel.bb")
           ca_recipe = Path("meta-local/recipes-local/x5m-ca/x5m-ca.bb")
+          gx_recipe = Path("meta-local/recipes-local/x5m-gx1137-prebuilt/x5m-gx1137-prebuilt.bb")
           open_modules = Path("meta-local/recipes-local/x5m-open-kmods/x5m-open-kmods.bb").read_text()
           module_root = Path("meta-local/recipes-local/x5m-open-kmods/files/drivers")
           ca_sources = module_root / "seckey" / "main.c"
@@ -56,15 +57,23 @@ jobs:
           assert "0103-drivers-x5m-display-and-proc-stb.patch" in kernel_append
           assert "do_x5m_names" in kernel_append
           assert audio_recipe.is_file()
-          assert frontpanel_recipe.is_file() and ca_recipe.is_file()
+          assert frontpanel_recipe.is_file() and ca_recipe.is_file() and gx_recipe.is_file()
+          frontpanel_text = frontpanel_recipe.read_text()
+          gx_text = gx_recipe.read_text()
+          assert "plugin.png" in frontpanel_text and "plugin-fhd.png" in frontpanel_text
+          assert all(Path("meta-local/recipes-local/x5m-frontpanel/files/X5MFrontDisplay/" + name).is_file()
+                     for name in ("plugin.png", "plugin-fhd.png"))
           assert "x5m-open-kmods" in ca_recipe.read_text()
+          assert "Module.symvers" in gx_text and "--dump-modversions" in gx_text
+          assert "56e23f1529f9204308bd2c7843d34f57d9c54c49e4f8355d9456110cb126bcdf" in gx_text
+          assert "x5m-tuner" in gx_text and "do_unpack[noexec]" not in gx_text
           assert "x5m_display" in open_modules and "x5m_seckey" in open_modules and "x5m_ir_wakeup" in open_modules and "x5m_nim" in open_modules
           assert 'DEPENDS += "virtual/kernel"' in open_modules
           assert "gx1137" in open_modules.lower()
           assert all(x.is_file() for x in (ca_sources, display_source, ir_source, nim_source))
           assert all(x in module_make for x in ("display", "seckey", "irwakeup", "nim"))
-          assert "SUBDIRS := display seckey irwakeup" in module_make
-          print("X5M machine, model guard, kernel patch, audio, front-panel, CA and independent module sources: OK")
+          assert "SUBDIRS := display seckey irwakeup nim" in module_make
+          print("X5M machine, model guard, kernel patch, audio, front-panel artwork, CA, GX1137 ABI recipe and public module sources: OK")
           PY
       - name: Check external-module build orchestration
         run: |
