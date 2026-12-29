@@ -84,6 +84,11 @@ jobs:
           cd build-enviroment
           git checkout 1535ababccf743f9936117cee074ce1863fc829f
           git submodule update --init --recursive
+          # The pinned build-enviroment gitlink predates the amlsd machine layer.
+          # Move only OE-Alliance core to the current 6.0 commit that provides it.
+          git -C meta-oe-alliance fetch origin 6.0
+          git -C meta-oe-alliance checkout 0595c8aaee7b1dcf62d0a95658880385d2f34498
+          test -f meta-oe-alliance/meta-brands/meta-amlogic/conf/machine/include/amlsd.inc
 
       - name: Install HD Satelit layers and local source trees
         run: |
@@ -125,6 +130,10 @@ jobs:
           test -d "$BUILD_DIR"
           printf '\nBB_NUMBER_THREADS = "2"\nPARALLEL_MAKE = "-j2"\n' >> "$BUILD_DIR/conf/local.conf"
           printf '\nBB_NUMBER_THREADS = "2"\nPARALLEL_MAKE = "-j2"\n' >> site.conf
+          # hdsx5m.conf reuses the shared Amlogic SD machine include from this layer.
+          printf '\nBBLAYERS += "%s"\n' "$GITHUB_WORKSPACE/build-enviroment/meta-oe-alliance/meta-brands/meta-amlogic" >> "$BUILD_DIR/conf/bblayers.conf"
+          test -f "$GITHUB_WORKSPACE/build-enviroment/meta-oe-alliance/meta-brands/meta-amlogic/conf/machine/include/amlsd.inc"
+          grep -q 'meta-brands/meta-amlogic' "$BUILD_DIR/conf/bblayers.conf"
 
       - name: Build HD Satelit X5M root filesystem
         run: |
