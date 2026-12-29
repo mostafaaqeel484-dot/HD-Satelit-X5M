@@ -87,4 +87,4 @@ FILES:${PN} = "${E2_PLUGIN} ${E2_COMPONENTS}/X5MLook.py ${bindir}/amlx5m-update 
     ${sysconfdir}/rcS.d/S30x5m-hdd ${sysconfdir}/rcS.d/S41x5m-multiboot ${sysconfdir}/rc6.d \
     ${X5M_DATA} ${docdir}/amlx5m"
 
-RDEPENDS:${PN} = "python3-core python3-ctypes util-linux-blkid util-linux-sfdisk e2fsprogs-mke2fs"
+RDEPENDS:${PN} = "python3-core python3-ctypes python3-fcntl util-linux-blkid util-linux-sfdisk e2fsprogs-mke2fs"
