@@ -262,7 +262,8 @@ def main() -> None:
         # The upstream updater creates recovery.img from kernel.img by changing only
         # the load addresses; those header fields are not part of the image SHA-1 id.
         recovery = bytearray(kernel)
-        struct.pack_into("<II", recovery, 12, *RECOVERY_ADDRS)
+        struct.pack_into("<I", recovery, 12, RECOVERY_ADDRS[0])
+        struct.pack_into("<I", recovery, 20, RECOVERY_ADDRS[1])
         recovery = bytes(recovery)
     if not dtb_path.stat().st_size:
         fail("dtb.img is empty; provide the device tree for the exact S905X5M receiver")
