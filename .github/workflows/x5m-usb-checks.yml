@@ -25,48 +25,91 @@ jobs:
         run: |
           python -m py_compile image/x5m-usb-image.py boot/amlx5m/tools/mkscript.py boot/amlx5m/tools/mkbootimg.py
           python -m json.tool image/hdsx5m-build-image.json >/dev/null
-      - name: Validate the upstream Android boot-image format
+      - name: Validate upstream boot-image generation and recovery conversion
         run: |
           python - <<'PY'
-          import hashlib
           import importlib.util
-          import struct
           import tempfile
           from pathlib import Path
 
-          spec = importlib.util.spec_from_file_location("x5m_pack", "image/x5m-usb-image.py")
-          pack = importlib.util.module_from_spec(spec)
-          spec.loader.exec_module(pack)
+          def load(name, path):
+              spec = importlib.util.spec_from_file_location(name, path)
+              module = importlib.util.module_from_spec(spec)
+              spec.loader.exec_module(module)
+              return module
 
+          pack = load("x5m_pack", "image/x5m-usb-image.py")
+          mkboot = load("x5m_mkbootimg", "boot/amlx5m/tools/mkbootimg.py")
           kernel = b"K" * 101
           ramdisk = b"R" * 37
-          second = b""
-          sha = hashlib.sha1()
-          for part in (kernel, ramdisk, second):
-              sha.update(part)
-              sha.update(struct.pack("<I", len(part)))
-          header = struct.pack(
-              "<8s10I16s512s32s1024s",
-              b"ANDROID!", len(kernel), 0x02000000, len(ramdisk), 0x01000000,
-              0, 0x00F00000, 0x00010000, 2048, 0, 0,
-              b"amlx5m test", b"console=ttyS0 amlx5m=1", sha.digest(), b""
-          )
-          page = lambda b: b + b"\0" * (-len(b) % 2048)
-          image = page(header) + page(kernel) + page(ramdisk)
+          image = mkboot.build(kernel, ramdisk, "kernel", b"amlx5m test")
 
           with tempfile.TemporaryDirectory() as temp:
-              path = Path(temp) / "kernel.img"
-              path.write_bytes(image)
-              checked = pack.check_boot_image(path, pack.KERNEL_ADDRS, "kernel.img")
+              temp = Path(temp)
+              kernel_path = temp / "kernel.img"
+              kernel_path.write_bytes(image)
+              checked = pack.check_boot_image(kernel_path, pack.KERNEL_ADDRS, "kernel.img")
               assert checked == image
 
+              # Exactly the same two fields changed by the upstream update.py helper:
+              # kernel_addr at byte 12 and ramdisk_addr at byte 20.
               recovery = bytearray(checked)
+              import struct
               struct.pack_into("<I", recovery, 12, pack.RECOVERY_ADDRS[0])
               struct.pack_into("<I", recovery, 20, pack.RECOVERY_ADDRS[1])
-              recovery_path = Path(temp) / "recovery.img"
+              recovery_path = temp / "recovery.img"
               recovery_path.write_bytes(recovery)
-              assert pack.check_boot_image(recovery_path, pack.RECOVERY_ADDRS, "recovery.img") == bytes(recovery)
+              parsed = pack.check_boot_image(recovery_path, pack.RECOVERY_ADDRS, "recovery.img")
+              assert parsed == bytes(recovery)
 
           assert pack.align(2049) == 4096
-          print("X5M boot-image header, SHA-1 id, recovery load addresses and alignment: OK")
+          print("Upstream mkbootimg, SHA-1 validation and recovery address conversion: OK")
           PY
+      - name: Install USB image construction tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dosfstools mtools e2fsprogs util-linux
+      - name: Build and inspect a synthetic USB image (regular file only)
+        run: |
+          set -euo pipefail
+          mkdir -p work/ci-rootfs/sbin work/ci-input
+          printf '#!/bin/sh\nexit 0\n' > work/ci-rootfs/sbin/init
+          chmod 0755 work/ci-rootfs/sbin/init
+          tar --numeric-owner -cjf work/ci-input/rootfs.tar.bz2 -C work/ci-rootfs .
+          printf 'ci-dtb-for-format-test\n' > work/ci-input/dtb.img
+          python - <<'PY'
+          import importlib.util
+          from pathlib import Path
+          spec = importlib.util.spec_from_file_location("mkbootimg", "boot/amlx5m/tools/mkbootimg.py")
+          module = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(module)
+          image = module.build(b"K" * 4096, b"R" * 2048, "kernel", b"amlx5m ci")
+          Path("work/ci-input/kernel.img").write_bytes(image)
+          PY
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          cfg = {
+              "rootfs": "work/ci-input/rootfs.tar.bz2",
+              "kernel": "work/ci-input/kernel.img",
+              "kernel_url": "",
+              "kernel_sha256": "",
+              "recovery": "",
+              "dtb": "work/ci-input/dtb.img",
+              "dtb_original": "",
+              "amlx5m_id": "",
+              "bootconfig": "",
+              "work": "work/ci-build-work",
+              "image_name": "ci-hdsx5m.img",
+              "output": "work/ci-out/ci-hdsx5m.img.zip",
+              "boot_partition_mib": 96,
+              "data_min_mib": 512
+          }
+          Path("work/ci-build.json").write_text(json.dumps(cfg, indent=2) + "\n")
+          PY
+          sudo python3 image/x5m-usb-image.py --config work/ci-build.json
+          test -s work/ci-out/ci-hdsx5m.img
+          test -s work/ci-out/ci-hdsx5m.img.zip
+          test -s work/ci-out/ci-hdsx5m.img.zip.sha256
+          sfdisk --verify work/ci-out/ci-hdsx5m.img
+          sfdisk --dump work/ci-out/ci-hdsx5m.img
