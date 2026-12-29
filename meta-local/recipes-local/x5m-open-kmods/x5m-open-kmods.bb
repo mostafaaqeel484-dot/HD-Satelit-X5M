@@ -24,7 +24,7 @@ MAKE_TARGETS = "modules"
 
 do_compile() {
     unset CFLAGS CPPFLAGS CXXFLAGS LDFLAGS
-    oe_runmake KERNEL_PATH=${STAGING_KERNEL_DIR} \
+    oe_runmake -C "${S}" KERNEL_PATH=${STAGING_KERNEL_DIR} \
         KERNEL_VERSION=${KERNEL_VERSION} \
         ${KERNEL_TOOLCHAIN_ARGS} \
         O=${STAGING_KERNEL_BUILDDIR} \
@@ -34,7 +34,7 @@ do_compile() {
 
 do_install() {
     unset CFLAGS CPPFLAGS CXXFLAGS LDFLAGS
-    oe_runmake KERNEL_PATH=${STAGING_KERNEL_DIR} \
+    oe_runmake -C "${S}" KERNEL_PATH=${STAGING_KERNEL_DIR} \
         KERNEL_VERSION=${KERNEL_VERSION} \
         ${KERNEL_TOOLCHAIN_ARGS} \
         O=${STAGING_KERNEL_BUILDDIR} \
