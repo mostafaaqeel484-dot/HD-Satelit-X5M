@@ -4,7 +4,7 @@ SUMMARY = "Open X5M audio routing, screenshot capture and timeshift compatibilit
 DESCRIPTION = "Builds the source-available X5M audio-route and GE2D screenshot interposers and installs the optional EIT timeshift compatibility plugin. It does not include the unpublished record-route library or video TEE firmware."
 HOMEPAGE = "https://github.com/3bdlios/x5m-images"
 LICENSE = "GPL-3.0-only"
-LIC_FILES_CHKSUM = "file=${COMMON_LICENSE_DIR}/GPL-3.0-only;md5=c79ff39f19dfec6d293b95dea7b07891"
+LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/GPL-3.0-only;md5=c79ff39f19dfec6d293b95dea7b07891"
 
 FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
 SRC_URI = "file://src/audio-route.c file://src/grab.c file://src/copyright.c \
