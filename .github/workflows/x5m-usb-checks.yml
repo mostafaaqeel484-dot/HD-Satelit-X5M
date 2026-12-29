@@ -187,3 +187,5 @@ jobs:
           test -s work/ci-out/ci-hdsx5m.img.zip.sha256
           sfdisk --verify work/ci-out/ci-hdsx5m.img
           sfdisk --dump work/ci-out/ci-hdsx5m.img
+          sfdisk --dump work/ci-out/ci-hdsx5m.img | grep -Fq 'type=da'
+          test "$(sfdisk --dump work/ci-out/ci-hdsx5m.img | grep -c 'type=83')" -eq 1
