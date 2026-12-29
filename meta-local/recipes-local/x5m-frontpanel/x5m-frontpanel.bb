@@ -13,12 +13,6 @@ S = "${UNPACKDIR}"
 COMPATIBLE_MACHINE = "^hdsx5m$"
 PACKAGE_ARCH = "${MACHINE_ARCH}"
 
-inherit update-rc.d
-
-INITSCRIPT_PACKAGES = "${PN}"
-INITSCRIPT_NAME:${PN} = "x5m-frontpanel"
-INITSCRIPT_PARAMS:${PN} = "start 50 S ."
-
 FD = "${libdir}/enigma2/python/Plugins/SystemPlugins/X5MFrontDisplay"
 
 do_install() {
