@@ -40,7 +40,8 @@ The imported boot-system source remains GPL-3.0-only.
 - `meta-local/recipes-local/x5m-gx1137-prebuilt/`: fetches only the upstream
   `gx1137_x5m.ko` from the pinned X5M feed, verifies its SHA-256 and exact 5.15.196 vermagic,
   and compares its imported symbol CRCs with the HD Satelit kernel's `Module.symvers`.
-  The package is not added to the machine image until that ABI check passes.
+  Its 21 imported symbol CRCs have now passed against the full pinned OE-A kernel build; the
+  package is included in the X5M image, while module loading remains behind the manual DTB/frontend check.
 - `/usr/sbin/x5m-tuner` is supplied as a manual validation command only; it is not registered
   for automatic startup. It verifies the real frontend name before attaching the NIM metadata
   module and setting demux sources. Enable it only after the correct board DTB is established.
@@ -90,9 +91,10 @@ The image has **not** yet been built or tested on the physical receiver. The exa
 `dtb.img` must be supplied from the working X5M device/media; do not substitute an X3, X4,
 or another board DTB.
 
-The four public X5M modules are included in a dedicated recipe. An upstream GX1137 module is
-also available in the published OpenATV X5M feed; its SHA-256 and vermagic are confirmed, while
-the strict CRC comparison against the full pinned OE-A `Module.symvers` is still running.
+The four public X5M modules are included in a dedicated recipe and compile cleanly against the
+pinned OE-A kernel. The upstream GX1137 module from the published OpenATV X5M feed has a
+verified SHA-256 and vermagic; all 21 imported symbol CRCs match the full pinned OE-A
+`Module.symvers`, so it is now included in the image package set.
 The GX1137 core object remains unavailable in the public source tree, so this is a pinned
 prebuilt rather than a source build. The tuner-start command is manual until the exact receiver
 DTB and frontend have been checked. Six video/TEE/supplicant/loader files and the prebuilt
