@@ -1,4 +1,4 @@
-name: X5M open kernel module build check
+name: X5M open kernel module and GX1137 ABI checks
 
 on:
   push:
@@ -6,6 +6,7 @@ on:
       - work/x5m-usb-port
     paths:
       - "meta-local/recipes-local/x5m-open-kmods/**"
+      - "meta-local/recipes-local/x5m-gx1137-prebuilt/**"
       - "meta-local/dynamic-layers/amlogic-layer/**"
       - ".github/workflows/x5m-kernel-modules.yml"
   workflow_dispatch:
@@ -56,24 +57,7 @@ jobs:
           curl --fail --location --retry 3 "$url" -o work/gx1137.ipk
           echo "56e23f1529f9204308bd2c7843d34f57d9c54c49e4f8355d9456110cb126bcdf  work/gx1137.ipk" | sha256sum --check
           ar p work/gx1137.ipk data.tar.zst | zstd -d -c > work/gx1137-data.tar
-          member=$(tar -tf work/gx1137-data.tar | grep -E '(^|/)lib/modules/5\.15\.196/extra/gx1137/gx1137_x5m\.ko        run: |
-          set -euo pipefail
-          source_root="$PWD/meta-local/recipes-local/x5m-open-kmods/files/drivers"
-          for module in display seckey irwakeup nim; do
-            echo "===== Building x5m $module ====="
-            make -C work/kernel O="$PWD/work/kernel-out" ARCH=arm64 \
-              CROSS_COMPILE=aarch64-linux-gnu- \
-              M="$source_root/$module" modules
-          done
-          test -s "$source_root/display/x5m_display.ko"
-          test -s "$source_root/seckey/x5m_seckey.ko"
-          test -s "$source_root/irwakeup/x5m_ir_wakeup.ko"
-          test -s "$source_root/nim/x5m_nim.ko"
-          modinfo "$source_root/display/x5m_display.ko" >/dev/null
-          modinfo "$source_root/seckey/x5m_seckey.ko" >/dev/null
-          modinfo "$source_root/irwakeup/x5m_ir_wakeup.ko" >/dev/null
-          modinfo "$source_root/nim/x5m_nim.ko" >/dev/null
-)
+          member=$(tar -tf work/gx1137-data.tar | grep -E '(^|/)lib/modules/5\.15\.196/extra/gx1137/gx1137_x5m\.ko$')
           test -n "$member"
           tar -xOf work/gx1137-data.tar "$member" > work/gx1137_x5m.ko
           test "$(modinfo -F vermagic work/gx1137_x5m.ko)" = "5.15.196 SMP preempt mod_unload modversions aarch64"
@@ -90,8 +74,8 @@ jobs:
                       expected[fields[1]] = fields[0].lower()
 
           raw = subprocess.check_output(["modprobe", "--dump-modversions", module], text=True)
-          mismatches = []
           found = []
+          mismatches = []
           for line in raw.splitlines():
               fields = line.split()
               if len(fields) != 2:
@@ -101,6 +85,7 @@ jobs:
               wanted = expected.get(symbol)
               if wanted is None or wanted.lower() != crc.lower():
                   mismatches.append((symbol, crc, wanted or "missing"))
+
           if not found:
               raise SystemExit("GX1137 module did not expose CONFIG_MODVERSIONS symbols")
           if mismatches:
