@@ -8,6 +8,7 @@ on:
       - "image/**"
       - "boot/amlx5m/**"
       - "boot/amlx5m-platform/**"
+      - "meta-local/**"
       - ".github/workflows/x5m-usb-checks.yml"
   workflow_dispatch:
 
@@ -26,8 +27,27 @@ jobs:
         run: |
           python -m py_compile image/x5m-usb-image.py boot/amlx5m/tools/mkscript.py boot/amlx5m/tools/mkbootimg.py boot/amlx5m-platform/ir-wakeup.py boot/amlx5m/enigma2/X5MBoot/plugin.py
           grep -Fq 'if not told:' boot/amlx5m/enigma2/X5MBoot/plugin.py
-          sh -n boot/amlx5m/init boot/amlx5m-platform/x5m-autostart boot/amlx5m-platform/x5m-ir-keymap boot/amlx5m-platform/x5m-multiboot boot/amlx5m-platform/x5m-reboot boot/amlx5m-platform/x5m-hdd
+          sh -n boot/amlx5m/init boot/amlx5m-platform/x5m-autostart boot/amlx5m-platform/x5m-ir-keymap boot/amlx5m-platform/x5m-multiboot boot/amlx5m-platform/x5m-reboot boot/amlx5m-platform/x5m-hdd boot/amlx5m-platform/x5m-cpufreq
+          git apply --numstat meta-local/dynamic-layers/amlogic-layer/gtmedia/files/x5m/0103-drivers-x5m-display-and-proc-stb.patch >/dev/null
           python -m json.tool image/hdsx5m-build-image.json >/dev/null
+          python - <<'PY'
+          from pathlib import Path
+
+          machine = Path("meta-local/conf/machine/hdsx5m.conf").read_text()
+          profile = Path("meta-local/recipes-local/images/hdsatelit-modele/hdsx5m").read_text()
+          boot_recipe = Path("meta-local/recipes-local/amlx5m/amlx5m-boot-system.bb").read_text()
+          kernel_append = Path("meta-local/dynamic-layers/amlogic-layer/gtmedia/linux-gtx_5.15.196.bbappend").read_text()
+          audio_recipe = Path("meta-local/recipes-local/x5m-audio-compat/x5m-audio-compat.bb")
+
+          assert 'MACHINEOVERRIDES =. "hdsx5m:x5m:"' in machine
+          assert 'amlx5m-boot-system x5m-audio-compat' in machine
+          assert "chip=s905x5m" in profile and "boxtype=x5m" in profile
+          assert "x5m-cpufreq" in boot_recipe and "S99x5m-cpufreq" in boot_recipe
+          assert "0103-drivers-x5m-display-and-proc-stb.patch" in kernel_append
+          assert "do_x5m_names" in kernel_append
+          assert audio_recipe.is_file()
+          print("X5M machine, HDS model guard, boot package, kernel append and audio recipe: OK")
+          PY
       - name: Validate upstream boot-image generation and recovery conversion
         run: |
           python - <<'PY'
