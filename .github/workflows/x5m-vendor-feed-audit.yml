@@ -24,6 +24,10 @@ jobs:
           base="https://raw.githubusercontent.com/3bdlios/x5m-images/8d560b74e80256049cac4884e63e6a1eee89a204/feed-8.0.1/x5m"
           mkdir -p work/ipk work/unpacked
           packages=(
+            "amlx5m-boot_0.9.8-r0_all.ipk"
+            "aio-grab_2.0+git147+cd3fd6c0+cd3fd6c72d-r0.1_x5m.ipk"
+            "x5m-base_1.2.2-r0_x5m.ipk"
+            "x5m-audio-compat_1.1-r0_x5m.ipk"
             "kernel-module-gx1137-x5m-5.15.196_1.1.2-r0_x5m.ipk"
             "kernel-module-x5m-display-5.15.196_1.1.2-r0_x5m.ipk"
             "kernel-module-x5m-ir-wakeup-5.15.196_1.1.2-r0_x5m.ipk"
@@ -34,7 +38,11 @@ jobs:
             "x5m-kmods_1.1.2-r0_x5m.ipk"
           )
           for name in "${packages[@]}"; do
-            curl --fail --location --retry 3 "$base/$name" -o "work/ipk/$name"
+            package_base="$base"
+            case "$name" in
+              amlx5m-boot_*) package_base="https://raw.githubusercontent.com/3bdlios/x5m-images/8d560b74e80256049cac4884e63e6a1eee89a204/feed-8.0.1/all" ;;
+            esac
+            curl --fail --location --retry 3 "$package_base/$name" -o "work/ipk/$name"
             echo "===== $name ====="
             sha256sum "work/ipk/$name"
             mkdir -p "work/unpacked/${name%.ipk}"
