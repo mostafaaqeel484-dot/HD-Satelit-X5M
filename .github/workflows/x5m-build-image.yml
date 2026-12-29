@@ -186,9 +186,17 @@ jobs:
       - name: Restore sstate-cache
         uses: actions/cache/restore@v4
         with:
-          path: build-enviroment/builds/hdsatelit/sstate-cache
+          path: /tmp/x5m-sstate-cache
           key: x5m-sstate-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: x5m-sstate-
+
+      - name: Reuse restored sstate-cache
+        run: |
+          set -euo pipefail
+          mkdir -p build-enviroment/builds/hdsatelit/sstate-cache
+          if [ -d /tmp/x5m-sstate-cache ]; then
+            rsync -a /tmp/x5m-sstate-cache/ build-enviroment/builds/hdsatelit/sstate-cache/
+          fi
 
       - name: Build HD Satelit X5M root filesystem
         run: |
@@ -216,11 +224,18 @@ jobs:
         if: always()
         run: du -sh build-enviroment/builds/hdsatelit/sstate-cache || true
 
+      - name: Prepare stable sstate-cache snapshot
+        if: always()
+        run: |
+          mkdir -p /tmp/x5m-sstate-cache
+          rsync -a --delete --exclude='hashserv.db*' \
+            build-enviroment/builds/hdsatelit/sstate-cache/ /tmp/x5m-sstate-cache/
+
       - name: Save sstate-cache
         if: always()
         uses: actions/cache/save@v4
         with:
-          path: build-enviroment/builds/hdsatelit/sstate-cache
+          path: /tmp/x5m-sstate-cache
           key: x5m-sstate-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Assemble the USB image
