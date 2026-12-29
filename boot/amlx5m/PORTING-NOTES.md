@@ -23,6 +23,8 @@ The imported boot-system source remains GPL-3.0-only.
   including the X5M name check and PAM fix.
 - `meta-local/recipes-local/amlx5m/amlx5m-boot-system.bb`: packages the original Enigma2
   X5M Boot plugin, support modules, checked updater, startup/recovery services and artwork.
+- The original learned-remote flow is packaged too: `x5m-ir-keymap`, its udev rule and
+  `ir-wakeup.py`; the deep-standby wake helper still requires the matching X5M wake module.
 - `image/x5m-usb-image.py`: creates a regular USB/SD disk-image file with the original
   FAT boot partition, raw 64 MiB kernel partition, ext4 slot-data partition and STARTUP
   records. It does not open physical block devices.
