@@ -20,7 +20,7 @@ permissions:
 
 concurrency:
   group: hdsatelit-x5m-build
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -78,15 +78,53 @@ jobs:
           echo "LC_ALL=en_US.UTF-8" >> "$GITHUB_ENV"
 
       - name: Fetch pinned OE-Alliance build environment
+        timeout-minutes: 45
         run: |
           set -euo pipefail
-          git clone -b 6.0 https://github.com/oe-alliance/build-enviroment.git build-enviroment
+          export GIT_TERMINAL_PROMPT=0
+          git config --global http.lowSpeedLimit 1000
+          git config --global http.lowSpeedTime 60
+
+          # Retry transient GitHub/network failures instead of leaving the build
+          # stuck in a single recursive clone with no useful progress.
+          for attempt in 1 2 3; do
+            echo "OE-Alliance clone attempt ${attempt}/3"
+            rm -rf build-enviroment
+            if timeout 12m git clone --progress -b 6.0 https://github.com/oe-alliance/build-enviroment.git build-enviroment; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "OE-Alliance clone failed after 3 attempts" >&2
+              exit 1
+            fi
+            sleep 10
+          done
+
           cd build-enviroment
           git checkout 1535ababccf743f9936117cee074ce1863fc829f
-          git submodule update --init --recursive
+
+          for attempt in 1 2 3; do
+            echo "OE-Alliance submodule attempt ${attempt}/3"
+            git submodule sync --recursive
+            if timeout 18m git submodule update --init --recursive --jobs 4; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "OE-Alliance submodule checkout failed after 3 attempts" >&2
+              exit 1
+            fi
+            sleep 10
+          done
+
           # The pinned build-enviroment gitlink predates the amlsd machine layer.
           # Move only OE-Alliance core to the current 6.0 commit that provides it.
-          git -C meta-oe-alliance fetch origin 6.0
+          for attempt in 1 2 3; do
+            if git -C meta-oe-alliance fetch --progress origin 6.0; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            sleep 10
+          done
           git -C meta-oe-alliance checkout 0595c8aaee7b1dcf62d0a95658880385d2f34498
           test -f meta-oe-alliance/meta-brands/meta-amlogic/conf/machine/include/amlsd.inc
 
