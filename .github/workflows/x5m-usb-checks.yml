@@ -9,6 +9,7 @@ on:
       - "boot/amlx5m/**"
       - "boot/amlx5m-platform/**"
       - "tools/x5m-capture-board.sh"
+      - "work/x5m-input/**"
       - "meta-local/**"
       - ".github/workflows/x5m-usb-checks.yml"
   workflow_dispatch:
@@ -139,6 +140,26 @@ jobs:
           assert pack.align(2049) == 4096
           print("Upstream mkbootimg, SHA-1 validation and recovery address conversion: OK")
           PY
+      - name: Validate uploaded X5M device tree
+        run: |
+          set -euo pipefail
+          test -s work/x5m-input/dtb.img
+          python - <<'PY'
+          import struct
+          from pathlib import Path
+          p = Path("work/x5m-input/dtb.img")
+          data = p.read_bytes()
+          assert len(data) == 90240, f"unexpected DTB size: {len(data)}"
+          magic, total = struct.unpack_from(">II", data)
+          assert magic == 0xD00DFEED, f"invalid FDT magic: 0x{magic:08x}"
+          assert total == len(data), f"FDT totalsize {total} != file size {len(data)}"
+          print(f"FDT header OK: {len(data)} bytes")
+          PY
+          sudo apt-get update
+          sudo apt-get install -y device-tree-compiler
+          dtc -I dtb -O dts work/x5m-input/dtb.img -o work/x5m-input/dtb-check.dts
+          grep -Eiq 's7d_s905x5m_bm201-4g|amlogic,s7d' work/x5m-input/dtb-check.dts
+          echo "X5M DTB decompiles and contains the expected S7D compatibility string"
       - name: Install USB image construction tools
         run: |
           sudo apt-get update
