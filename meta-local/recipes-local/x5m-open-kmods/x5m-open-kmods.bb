@@ -47,5 +47,3 @@ do_install() {
         modules_install
 }
 
-FILES:${PN} += "${nonarch_base_libdir}/modules/${KERNEL_VERSION}/"
-INSANE_SKIP:${PN} += "already-stripped"
