@@ -13,6 +13,7 @@ on:
       - "boot/amlx5m-platform/**"
       - "image/**"
       - "work/x5m-input/dtb.img"
+      - ".github/workflows/x5m-build-image.yml"
 
 permissions:
   contents: read
