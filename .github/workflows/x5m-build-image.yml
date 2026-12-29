@@ -139,6 +139,10 @@ jobs:
         run: |
           set -euo pipefail
           cd build-enviroment/builds/hdsatelit/release/hdsx5m
+          # Ubuntu 24.04 AppArmor blocks the unprivileged user namespaces BitBake needs.
+          # Relax this restriction only inside the disposable GitHub Actions runner.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          test "$(sysctl -n kernel.apparmor_restrict_unprivileged_userns)" = "0"
           # env.source uses optional variables and is not nounset-safe.
           # Seed BB_NO_NETWORK, temporarily disable nounset while sourcing,
           # then restore strict mode before running BitBake.
