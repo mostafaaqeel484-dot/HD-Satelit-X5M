@@ -52,6 +52,10 @@ The boot initramfs marks the internal eMMC read-only before presenting the menu.
 user partitions are not mounted read-write. This branch contains no eMMC installation or
 flashing path; the image assembler only creates regular files.
 
+The GitHub Actions packager checks have passed, including an end-to-end synthetic USB disk
+image build with a temporary rootfs, kernel and DTB. This validates the packaging script only;
+it is not a BitBake build and does not verify the receiver boot chain.
+
 The image has **not** yet been built or tested on the physical receiver. The exact-board
 `dtb.img` must be supplied from the working X5M device/media; do not substitute an X3, X4,
 or another board DTB. Remaining validation includes BitBake parsing/build, USB U-Boot
