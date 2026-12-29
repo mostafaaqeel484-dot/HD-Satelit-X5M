@@ -70,9 +70,9 @@ transport-stream reception, or successful tuning across all delivery systems.
    `s7d_s905x5m_bm201-4g`, and kernel ABI `5.15.196`.
 2. Preserve the original `amlx5m` USB boot flow and the 64 MiB raw kernel
    partition; do not substitute X3/X4 boot assets or a different board DTB.
-3. The exact live DTB is available on the receiver at
-   `/sys/firmware/fdt` and is 90,240 bytes. It has not yet been added to the
-   repository or supplied to the image packager.
+3. The exact live DTB was uploaded to the development branch and is staged at
+   `work/x5m-input/dtb.img` (90,240 bytes). The CI workflow now validates its
+   flattened-device-tree header, total size, and S7D compatibility string.
 4. Keep the image build as regular-file creation only. Do not add a physical
    disk flashing step or an eMMC installation path.
 5. Do not publish an installable `hdsatelit-x5m.img.zip` until the real DTB,
