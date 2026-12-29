@@ -42,6 +42,13 @@ do_configure:append:hk1box() {
     done
 }
 
+# The X5M machine reuses the OE-A SC2/GTX media source trees. Make the
+# upstream GT Combo-only recipes eligible for this dedicated X5M machine too;
+# SRCREV is pinned in hdsx5m.conf to the exact 5.15.196-compatible revisions.
+COMPATIBLE_MACHINE:append:pn-gtx-media-modules = "|^hdsx5m$"
+COMPATIBLE_MACHINE:append:pn-gtx-mosaic = "|^hdsx5m$"
+COMPATIBLE_MACHINE:append:pn-gtx-player-video = "|^hdsx5m$"
+
 # X5M / S905X5M (S7D): extend the common SC2 kernel with the native Enigma2 OSD,
 # /proc/stb status interfaces and deterministic adapter-0 allocation. The generic
 # OE-A 6.0 layer already supplies the SC2 demux sharing, file demux, HDMI colour/PHY
