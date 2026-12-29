@@ -9,6 +9,9 @@ PV = "0.8.2"
 IMAGE_INSTALL:append = " alsa-utils-aplay"
 # Include the original X5M Boot control package only for the dedicated HDSatelit X5M machine.
 IMAGE_INSTALL:append:hdsx5m = " amlx5m-boot-system"
+# The generic amlsd include pulls in GT Combo support. The vendor multiboot package is
+# incompatible with hdsx5m and is not part of the removable USB boot layout.
+RDEPENDS:${PN}:remove = "gtx-multiboot"
 EXTRA_IMAGEDEPENDS:append = " ${@'hds-whisper hds-whisper-model' if d.getVar('TARGET_ARCH') in ('aarch64', 'x86_64') or 'neon' in (d.getVar('TUNE_FEATURES') or '').split() else ''}"
 IMAGE_INSTALL = "hdsatelit-base hdsatelit-ssh hdsatelit-nume-local"
 # LRS0912A: catalogurile ro si en ale receptoarelor cu memorie mica (inainte erau RDEPENDS ale enigma2-hdsatelit)
