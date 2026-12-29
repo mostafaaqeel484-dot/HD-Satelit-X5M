@@ -38,16 +38,42 @@ jobs:
           boot_recipe = Path("meta-local/recipes-local/amlx5m/amlx5m-boot-system.bb").read_text()
           kernel_append = Path("meta-local/dynamic-layers/amlogic-layer/gtmedia/linux-gtx_5.15.196.bbappend").read_text()
           audio_recipe = Path("meta-local/recipes-local/x5m-audio-compat/x5m-audio-compat.bb")
+          open_modules = Path("meta-local/recipes-local/x5m-open-kmods/x5m-open-kmods.bb").read_text()
+          module_root = Path("meta-local/recipes-local/x5m-open-kmods/files/drivers")
+          ca_sources = module_root / "seckey" / "main.c"
+          display_source = module_root / "display" / "x5m_display.c"
+          ir_source = module_root / "irwakeup" / "x5m_ir_wakeup.c"
+          module_make = (module_root / "Makefile").read_text()
 
           assert 'MACHINEOVERRIDES =. "hdsx5m:x5m:"' in machine
-          assert 'amlx5m-boot-system x5m-audio-compat' in machine
+          assert 'amlx5m-boot-system x5m-audio-compat x5m-open-kmods' in machine
           assert "chip=s905x5m" in profile and "boxtype=x5m" in profile
           assert "x5m-cpufreq" in boot_recipe and "S99x5m-cpufreq" in boot_recipe
           assert "0103-drivers-x5m-display-and-proc-stb.patch" in kernel_append
           assert "do_x5m_names" in kernel_append
           assert audio_recipe.is_file()
-          print("X5M machine, HDS model guard, boot package, kernel append and audio recipe: OK")
+          assert "DEPENDS += \\"virtual/kernel\\"" in open_modules
+          assert "gx1137" in open_modules.lower()
+          assert all(x.is_file() for x in (ca_sources, display_source, ir_source))
+          assert all(x in module_make for x in ("display", "seckey", "irwakeup"))
+          assert "gx1137" not in module_make.lower()
+          print("X5M machine, model guard, kernel patch, audio and independent module sources: OK")
           PY
+      - name: Check external-module build orchestration
+        run: |
+          set -euo pipefail
+          mkdir -p work/fake-kernel
+          cat > work/fake-kernel/Makefile <<'MAKE'
+          .PHONY: modules modules_install
+          modules:
+          	@test -f "$(M)/Makefile"
+          	@echo "module source directory: $(M)"
+          modules_install:
+          	@test -f "$(M)/Makefile"
+          	@echo "module install source directory: $(M)"
+          MAKE
+          make -C meta-local/recipes-local/x5m-open-kmods/files/drivers \
+            KERNEL_SRC="$PWD/work/fake-kernel" O="$PWD/work/fake-kernel-out" modules modules_install
       - name: Validate upstream boot-image generation and recovery conversion
         run: |
           python - <<'PY'
