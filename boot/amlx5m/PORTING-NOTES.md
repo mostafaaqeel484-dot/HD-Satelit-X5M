@@ -25,7 +25,7 @@ The imported boot-system source remains GPL-3.0-only.
 - `meta-local/recipes-local/amlx5m/amlx5m-boot-system.bb`: packages the original Enigma2
   X5M Boot plugin, support modules, checked updater, startup/recovery services and artwork.
 - The original learned-remote flow is packaged too: `x5m-ir-keymap`, its udev rule and
-  `ir-wakeup.py`; the deep-standby wake helper still requires the matching X5M wake module.
+  `ir-wakeup.py`; the deep-standby wake helper calls the matching X5M wake module.
 - `x5m-cpufreq` is installed at the original runlevel, and the original
   `x5m-audio-compat` package supplies the initial HDMI audio routing and ALSA compatibility.
 - The OE-Alliance 6.0 Amlogic kernel already carries the common SC2 demux, HDMI colour/PHY
@@ -33,6 +33,13 @@ The imported boot-system source remains GPL-3.0-only.
   `0103-drivers-x5m-display-and-proc-stb.patch` through the dynamic `amlogic-layer`
   append, plus the X5M-only non-DT source-name rewrite. The patch exposes Enigma2 OSD scaling,
   /proc/stb values, S905X5M chipset/boxtype identification and stable DVB adapter ordering.
+- `meta-local/recipes-local/x5m-open-kmods/`: a separate Kbuild recipe for the public
+  `x5m_display`, `x5m_seckey` and `x5m_ir_wakeup` modules. The recipe deliberately
+  excludes the private GX1137 core object, so these independent modules can be built alone.
+- `meta-local/recipes-local/x5m-frontpanel/`: Android-read-only GPIO discovery, front-panel
+  startup service and the Enigma2 channel-name/clock display plugin.
+- `meta-local/recipes-local/x5m-ca/`: the SC2/BISS compatibility library and softcam
+  integration script; it depends on the open seckey module package.
 - `image/x5m-usb-image.py`: creates a regular USB/SD disk-image file with the original
   FAT boot partition, raw 64 MiB kernel partition, ext4 slot-data partition and STARTUP
   records. It does not open physical block devices.
@@ -69,13 +76,13 @@ The image has **not** yet been built or tested on the physical receiver. The exa
 `dtb.img` must be supplied from the working X5M device/media; do not substitute an X3, X4,
 or another board DTB.
 
-The original upstream X5M layer documents additional vendor inputs that are not in its public
-source tree and are not yet packaged in this HD Satelit port: the unchanged GX1137 vendor core
-object, six video/TEE/supplicant/loader files, and the prebuilt record-route library whose
-source still needs matching. The X5M kernel-module bundle, GX1137/NIM/front-panel modules, CA
-key module and deep-standby IR wake module must be integrated and checked against kernel
-5.15.196. The original Enigma2 box-name patch and OE-Alliance branding/remote append files
-also remain outside this integration. Do not substitute unrelated modules or firmware.
+The three public X5M modules are now included in a dedicated recipe, but have not yet been
+compiled against the pinned kernel or loaded on the receiver. The GX1137 DVB bridge remains
+blocked by the private `gx1137-core.o_shipped` object that the upstream repository explicitly
+does not publish. Six video/TEE/supplicant/loader files and the prebuilt record-route library
+also remain unavailable in the public source tree. The original Enigma2 box-name patch and
+OE-Alliance branding/remote append files remain outstanding. Do not substitute unrelated
+modules or firmware.
 
 Remaining validation includes a real BitBake build, exact-board USB U-Boot discovery, partition
 growth, Enigma2 start confirmation, Android fallback, three-failure recovery, boot-image update
