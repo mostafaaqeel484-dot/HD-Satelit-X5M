@@ -11,7 +11,8 @@ LIC_FILES_CHKSUM = "file=${COMMON_LICENSE_DIR}/GPL-2.0-only;md5=801f80980d171dd6
 PV = "1.1.2"
 PR = "r0"
 
-SRC_URI = "https://raw.githubusercontent.com/3bdlios/x5m-images/8d560b74e80256049cac4884e63e6a1eee89a204/feed-8.0.1/x5m/kernel-module-gx1137-x5m-5.15.196_1.1.2-r0_x5m.ipk;downloadfilename=kernel-module-gx1137-x5m.ipk;name=gx1137"
+FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
+SRC_URI = "https://raw.githubusercontent.com/3bdlios/x5m-images/8d560b74e80256049cac4884e63e6a1eee89a204/feed-8.0.1/x5m/kernel-module-gx1137-x5m-5.15.196_1.1.2-r0_x5m.ipk;downloadfilename=kernel-module-gx1137-x5m.ipk;name=gx1137;unpack=0"
 SRC_URI[gx1137.sha256sum] = "56e23f1529f9204308bd2c7843d34f57d9c54c49e4f8355d9456110cb126bcdf"
 
 COMPATIBLE_MACHINE = "^hdsx5m$"
@@ -24,12 +25,12 @@ inherit module
 # BitBake's generic unpacker to treat the package as a source archive.
 S = "${WORKDIR}"
 SRC_URI += "file://x5m-tuner"
-do_unpack[noexec] = "1"
 do_configure[noexec] = "1"
 do_compile[noexec] = "1"
 
 do_install() {
     set -eu
+    install -d "${B}"
     ipk="${DL_DIR}/kernel-module-gx1137-x5m.ipk"
     data_tar="${B}/gx1137-data.tar"
     module="${B}/gx1137_x5m.ko"
