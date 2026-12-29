@@ -5,7 +5,7 @@ SUMMARY = "Open S905X5M display, SC2 key-table and IR wake-up kernel modules"
 DESCRIPTION = "Builds the four independent X5M kernel modules against the exact OE-A kernel build: x5m_display, x5m_seckey, x5m_ir_wakeup and x5m_nim. It does not build the private GX1137 vendor bridge."
 HOMEPAGE = "https://github.com/3bdlios/x5m-images"
 LICENSE = "GPL-2.0-only"
-LIC_FILES_CHKSUM = "file=${COMMON_LICENSE_DIR}/GPL-2.0-only;md5=801f80980d171dd6425610833a22dbe6"
+LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/GPL-2.0-only;md5=801f80980d171dd6425610833a22dbe6"
 
 FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
 SRC_URI = "file://drivers/"
