@@ -62,7 +62,7 @@ jobs:
           assert "gx1137" in open_modules.lower()
           assert all(x.is_file() for x in (ca_sources, display_source, ir_source))
           assert all(x in module_make for x in ("display", "seckey", "irwakeup"))
-          assert "gx1137" not in module_make.lower()
+          assert "SUBDIRS := display seckey irwakeup" in module_make
           print("X5M machine, model guard, kernel patch, audio, front-panel, CA and independent module sources: OK")
           PY
       - name: Check external-module build orchestration
