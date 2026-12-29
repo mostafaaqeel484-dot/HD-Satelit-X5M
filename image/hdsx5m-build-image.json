@@ -1,5 +1,5 @@
 {
-  "rootfs": "tmp/deploy/images/hdsx5m/hdsatelit-image-hdsx5m.tar.bz2",
+  "rootfs": "tmp/deploy/images/hdsx5m/hdsatelit-image-hdsx5m*.tar.bz2",
   "kernel": "work/x5m-input/amlx5m-kernel.img",
   "kernel_url": "https://github.com/3bdlios/x5m-images/releases/download/amlx5m-0.9.8/kernel.img",
   "kernel_sha256": "a3c7fb52558804baf76d59f388b50602ef42a636fe0376e98b568283fef2bbf9",
