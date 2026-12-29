@@ -23,7 +23,7 @@ inherit module
 
 # The source artifact is an IPK containing a single kernel module. Do not ask
 # BitBake's generic unpacker to treat the package as a source archive.
-S = "${WORKDIR}"
+S = "${UNPACKDIR}"
 SRC_URI += "file://x5m-tuner"
 do_configure[noexec] = "1"
 do_compile[noexec] = "1"
