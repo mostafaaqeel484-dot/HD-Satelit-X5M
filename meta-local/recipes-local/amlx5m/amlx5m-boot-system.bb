@@ -55,10 +55,12 @@ do_install() {
     install -m 0755 ${S}/amlx5m/slot/amlx5m-sync ${D}${sysconfdir}/init.d/amlx5m-sync
     install -m 0755 ${S}/amlx5m-platform/x5m-multiboot ${D}${sysconfdir}/init.d/x5m-multiboot
     install -m 0755 ${S}/amlx5m-platform/x5m-hdd ${D}${sysconfdir}/init.d/x5m-hdd
+    install -m 0755 ${S}/amlx5m-platform/x5m-cpufreq ${D}${sysconfdir}/init.d/x5m-cpufreq
     install -m 0755 ${S}/amlx5m-platform/x5m-reboot ${D}${sysconfdir}/init.d/x5m-reboot
     ln -s x5m-reboot ${D}${sysconfdir}/init.d/x5m-reboot-prepare
     ln -s ../init.d/x5m-hdd ${D}${sysconfdir}/rcS.d/S30x5m-hdd
     ln -s ../init.d/x5m-multiboot ${D}${sysconfdir}/rcS.d/S41x5m-multiboot
+    ln -s ../init.d/x5m-cpufreq ${D}${sysconfdir}/rc3.d/S99x5m-cpufreq
     ln -s ../init.d/x5m-reboot-prepare ${D}${sysconfdir}/rc6.d/S35x5m-reboot-prepare
     ln -s ../init.d/x5m-reboot ${D}${sysconfdir}/rc6.d/S89x5m-reboot
 
@@ -88,7 +90,7 @@ pkg_postrm:${PN}:append() {
 
 FILES:${PN} = "${E2_PLUGIN} ${E2_COMPONENTS}/X5MLook.py ${bindir}/amlx5m-update \
     ${sbindir}/x5m-autostart ${sbindir}/x5m-ir-keymap ${libdir}/x5m ${libdir}/amlx5m ${sysconfdir}/udev/rules.d ${sysconfdir}/init.d \
-    ${sysconfdir}/rcS.d/S30x5m-hdd ${sysconfdir}/rcS.d/S41x5m-multiboot ${sysconfdir}/rc6.d \
+    ${sysconfdir}/rcS.d/S30x5m-hdd ${sysconfdir}/rcS.d/S41x5m-multiboot ${sysconfdir}/rc3.d/S99x5m-cpufreq ${sysconfdir}/rc6.d \
     ${X5M_DATA} ${docdir}/amlx5m"
 
 RDEPENDS:${PN} = "python3-core python3-ctypes python3-fcntl util-linux-blkid util-linux-sfdisk e2fsprogs-mke2fs ir-keytable"
