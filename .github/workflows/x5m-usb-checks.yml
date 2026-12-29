@@ -24,7 +24,8 @@ jobs:
           python-version: "3.12"
       - name: Syntax and configuration
         run: |
-          python -m py_compile image/x5m-usb-image.py boot/amlx5m/tools/mkscript.py boot/amlx5m/tools/mkbootimg.py boot/amlx5m-platform/ir-wakeup.py
+          python -m py_compile image/x5m-usb-image.py boot/amlx5m/tools/mkscript.py boot/amlx5m/tools/mkbootimg.py boot/amlx5m-platform/ir-wakeup.py boot/amlx5m/enigma2/X5MBoot/plugin.py
+          grep -Fq 'if not told:' boot/amlx5m/enigma2/X5MBoot/plugin.py
           sh -n boot/amlx5m/init boot/amlx5m-platform/x5m-autostart boot/amlx5m-platform/x5m-ir-keymap boot/amlx5m-platform/x5m-multiboot boot/amlx5m-platform/x5m-reboot boot/amlx5m-platform/x5m-hdd
           python -m json.tool image/hdsx5m-build-image.json >/dev/null
       - name: Validate upstream boot-image generation and recovery conversion
