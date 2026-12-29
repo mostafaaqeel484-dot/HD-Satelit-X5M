@@ -1,0 +1,61 @@
+name: Audit upstream X5M driver feed packages
+
+on:
+  push:
+    branches:
+      - work/x5m-usb-port
+    paths:
+      - ".github/workflows/x5m-vendor-feed-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Install package inspection tools
+        run: sudo apt-get update && sudo apt-get install -y binutils kmod
+      - name: Download and inspect the published X5M feed packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://raw.githubusercontent.com/3bdlios/x5m-images/8d560b74e80256049cac4884e63e6a1eee89a204/feed-8.0.1/x5m"
+          mkdir -p work/ipk work/unpacked
+          packages=(
+            "kernel-module-gx1137-x5m-5.15.196_1.1.2-r0_x5m.ipk"
+            "kernel-module-x5m-display-5.15.196_1.1.2-r0_x5m.ipk"
+            "kernel-module-x5m-ir-wakeup-5.15.196_1.1.2-r0_x5m.ipk"
+            "kernel-module-x5m-nim-5.15.196_1.1.2-r0_x5m.ipk"
+            "kernel-module-x5m-seckey-5.15.196_1.1.2-r0_x5m.ipk"
+            "x5m-drivers_1.2.0-r0_x5m.ipk"
+            "x5m-ca_1.1.0-r0_x5m.ipk"
+            "x5m-kmods_1.1.2-r0_x5m.ipk"
+          )
+          for name in "${packages[@]}"; do
+            curl --fail --location --retry 3 "$base/$name" -o "work/ipk/$name"
+            echo "===== $name ====="
+            sha256sum "work/ipk/$name"
+            mkdir -p "work/unpacked/${name%.ipk}"
+            (
+              cd "work/unpacked/${name%.ipk}"
+              ar x "../../ipk/$name"
+              if [ -s control.tar.gz ]; then
+                tar -xzf control.tar.gz
+                echo "--- control ---"
+                cat control 2>/dev/null || cat ./control 2>/dev/null || true
+              fi
+              if [ -s data.tar.gz ]; then
+                mkdir data
+                tar -xzf data.tar.gz -C data
+                echo "--- payload ---"
+                find data -type f | sort
+              fi
+            )
+            find "work/unpacked/${name%.ipk}" -type f -name '*.ko' -print0 |
+              while IFS= read -r -d '' module; do
+                echo "--- module: $module ---"
+                modinfo "$module" | grep -E '^(filename|name|vermagic|depends|license|description):' || true
+              done
+          done
