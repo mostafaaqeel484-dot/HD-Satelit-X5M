@@ -248,7 +248,7 @@ class X5MBoot(X5MScreen):
 		told = wanted["autostart"] != self.stored["autostart"]
 		self.busy = False
 		self.stored = wanted
-		if not old:
+		if not told:
 			self.close()
 			return
 		text = _("The box now always starts Enigma2 from the USB flash or SD card.") if wanted["autostart"] else _("The box starts Android at power-on again.")
