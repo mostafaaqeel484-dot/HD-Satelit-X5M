@@ -22,6 +22,7 @@ import tarfile
 import tempfile
 import uuid
 import zipfile
+import urllib.request
 from pathlib import Path, PurePosixPath
 
 SECTOR = 512
@@ -70,6 +71,40 @@ def safe_input(root: Path, value: str, label: str, required: bool = True) -> Pat
             fail(f"{label} input does not exist: {p}")
         return None
     return p
+
+
+def download_checked(url: str, destination: Path, expected_sha256: str) -> Path:
+    if not url.startswith("https://"):
+        fail("kernel_url must use HTTPS")
+    if len(expected_sha256) != 64 or any(c not in "0123456789abcdefABCDEF" for c in expected_sha256):
+        fail("kernel_sha256 must be a full 64-character SHA-256")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    partial = destination.with_suffix(destination.suffix + ".partial")
+    digest = hashlib.sha256()
+    try:
+        with urllib.request.urlopen(url, timeout=90) as response, partial.open("wb") as out:
+            while True:
+                block = response.read(1024 * 1024)
+                if not block:
+                    break
+                digest.update(block)
+                out.write(block)
+            out.flush()
+            os.fsync(out.fileno())
+    except Exception as e:
+        partial.unlink(missing_ok=True)
+        fail(f"could not download the X5M boot kernel: {e}")
+    actual = digest.hexdigest()
+    if actual.lower() != expected_sha256.lower():
+        partial.unlink(missing_ok=True)
+        fail(f"downloaded kernel SHA-256 mismatch: expected {expected_sha256}, got {actual}")
+    os.replace(partial, destination)
+    return destination
+
+
+def file_prefix(path: Path, amount: int = 1024 * 1024) -> bytes:
+    with path.open("rb") as stream:
+        return stream.read(amount)
 
 
 def output_path(root: Path, value: str, label: str) -> Path:
@@ -182,15 +217,44 @@ def main() -> None:
         fail("run this image-construction step as root so numeric rootfs ownership is preserved")
 
     rootfs = safe_input(project, cfg.get("rootfs", ""), "rootfs")
-    kernel_path = safe_input(project, cfg.get("kernel", ""), "kernel")
-    recovery_path = safe_input(project, cfg.get("recovery", ""), "recovery")
     dtb_path = safe_input(project, cfg.get("dtb", ""), "dtb")
+    recovery_path = safe_input(project, cfg.get("recovery", ""), "recovery", False)
+
+    work_parent_value = str(cfg.get("work", "work/x5m-usb-image-work"))
+    work_parent = Path(work_parent_value)
+    if not work_parent.is_absolute():
+        work_parent = project / work_parent
+    work_parent.mkdir(parents=True, exist_ok=True)
+
+    kernel_path = safe_input(project, cfg.get("kernel", ""), "kernel", False)
+    if kernel_path is None:
+        kernel_name = str(cfg.get("kernel", "work/x5m-input/amlx5m-kernel.img"))
+        candidate = Path(kernel_name)
+        if not candidate.is_absolute():
+            candidate = project / candidate
+        url = str(cfg.get("kernel_url", "")).strip()
+        checksum = str(cfg.get("kernel_sha256", "")).strip()
+        if not url:
+            fail("kernel file is missing and kernel_url is not configured")
+        kernel_path = download_checked(url, candidate, checksum)
+    expected_kernel_sha = str(cfg.get("kernel_sha256", "")).strip()
+    if expected_kernel_sha:
+        actual_kernel_sha = hashlib.sha256(kernel_path.read_bytes()).hexdigest()
+        if actual_kernel_sha.lower() != expected_kernel_sha.lower():
+            fail(f"kernel file SHA-256 mismatch: expected {expected_kernel_sha}, got {actual_kernel_sha}")
     dtb_original = safe_input(project, cfg.get("dtb_original", ""), "dtb_original", False)
     marker_input = safe_input(project, cfg.get("amlx5m_id", ""), "amlx5m_id", False)
     bootconfig_input = safe_input(project, cfg.get("bootconfig", ""), "bootconfig", False)
 
     kernel = check_boot_image(kernel_path, KERNEL_ADDRS, "kernel.img")
-    recovery = check_boot_image(recovery_path, RECOVERY_ADDRS, "recovery.img")
+    if recovery_path:
+        recovery = check_boot_image(recovery_path, RECOVERY_ADDRS, "recovery.img")
+    else:
+        # The upstream updater creates recovery.img from kernel.img by changing only
+        # the load addresses; those header fields are not part of the image SHA-1 id.
+        recovery = bytearray(kernel)
+        struct.pack_into("<II", recovery, 12, *RECOVERY_ADDRS)
+        recovery = bytes(recovery)
     if not dtb_path.stat().st_size:
         fail("dtb.img is empty; provide the device tree for the exact S905X5M receiver")
 
@@ -223,14 +287,8 @@ def main() -> None:
 
     data_uuid = str(uuid.uuid4())
     signature = hashlib.sha256(
-        rootfs.read_bytes()[:1024 * 1024] + kernel + dtb_path.read_bytes()[:1024 * 1024]
+        file_prefix(rootfs) + kernel + file_prefix(dtb_path)
     ).hexdigest()[:8]
-
-    work_parent_value = str(cfg.get("work", "work/x5m-usb-image-work"))
-    work_parent = Path(work_parent_value)
-    if not work_parent.is_absolute():
-        work_parent = project / work_parent
-    work_parent.mkdir(parents=True, exist_ok=True)
 
     with tempfile.TemporaryDirectory(prefix="hdsx5m-", dir=work_parent) as temp:
         work = Path(temp)
@@ -273,7 +331,9 @@ def main() -> None:
 
         copy_to_fat(boot_image, marker, "/amlx5m/amlx5m.id")
         copy_to_fat(boot_image, kernel_path, "/amlx5m/kernel.img")
-        copy_to_fat(boot_image, recovery_path, "/recovery.img")
+        recovery_file = work / "recovery.img"
+        recovery_file.write_bytes(recovery)
+        copy_to_fat(boot_image, recovery_file, "/recovery.img")
         copy_to_fat(boot_image, dtb_path, "/dtb.img")
         if dtb_original:
             copy_to_fat(boot_image, dtb_original, "/dtb-original.img")
