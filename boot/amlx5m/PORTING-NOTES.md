@@ -31,8 +31,8 @@ The imported boot-system source remains GPL-3.0-only.
 - `image/hdsx5m-build-image.json` and `image/README-X5M-USB.md`: pinned boot-kernel
   download, per-board DTB input and image build instructions.
 - `boot/amlx5m-platform/`: original X5M Enigma2 control scripts and boot-menu artwork.
-  The X5M Boot plugin has one local typo correction in its save-state callback
-  (`told` to `old`) so saving settings does not raise a NameError.
+  The X5M Boot plugin retains the matching upstream save-state variable and is covered by
+  the syntax/configuration checks.
 
 ## Provenance and licensing
 
