@@ -98,10 +98,10 @@ jobs:
           mkdir -p "$BRAND_DIR/conf/machine"
           cp "$GITHUB_WORKSPACE/meta-local/conf/machine/hdsx5m.conf" "$BRAND_DIR/conf/machine/hdsx5m.conf"
           cat > "$BRAND_DIR/conf/layer.conf" <<'LAYER'
-          BBPATH .= ":\${LAYERDIR}"
-          BBFILES += "\${LAYERDIR}/recipes-*/*.bb \${LAYERDIR}/recipes-*/*.bbappend \${LAYERDIR}/recipes-*/*/*.bb \${LAYERDIR}/recipes-*/*/*.bbappend"
+          BBPATH .= ":${LAYERDIR}"
+          BBFILES += "${LAYERDIR}/recipes-*/*.bb ${LAYERDIR}/recipes-*/*.bbappend ${LAYERDIR}/recipes-*/*/*.bb ${LAYERDIR}/recipes-*/*/*.bbappend"
           BBFILE_COLLECTIONS += "hdsatelit"
-          BBFILE_PATTERN_hdsatelit := "^\${LAYERDIR}/"
+          BBFILE_PATTERN_hdsatelit := "^${LAYERDIR}/"
           BBFILE_PRIORITY_hdsatelit = "90"
           LAYERSERIES_COMPAT_hdsatelit = "wrynose blacksail"
           LAYER
@@ -130,9 +130,14 @@ jobs:
         run: |
           set -euo pipefail
           cd build-enviroment/builds/hdsatelit/release/hdsx5m
-          # OE-Alliance env.source expects this variable to exist under Bash nounset.
+          # env.source uses optional variables and is not nounset-safe.
+          # Seed BB_NO_NETWORK, temporarily disable nounset while sourcing,
+          # then restore strict mode before running BitBake.
           export BB_NO_NETWORK="${BB_NO_NETWORK:-0}"
+          set +u
           source ./env.source
+          set -u
+          export BB_NO_NETWORK="${BB_NO_NETWORK:-0}"
           bitbake hdsatelit-image
 
       - name: Assemble the USB image
