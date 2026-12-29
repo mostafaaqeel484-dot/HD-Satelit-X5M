@@ -1,7 +1,7 @@
 # Wrapper for the independent, public X5M modules only.
 # GX1137 is deliberately excluded: gx1137-core.o_shipped is a private vendor object.
 KERNEL_SRC ?= /lib/modules/$(shell uname -r)/build
-SUBDIRS := display seckey irwakeup
+SUBDIRS := display seckey irwakeup nim
 
 .PHONY: all modules modules_install clean
 all: modules
