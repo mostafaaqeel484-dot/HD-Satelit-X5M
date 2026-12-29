@@ -1,0 +1,60 @@
+name: X5M open kernel module build check
+
+on:
+  push:
+    branches:
+      - work/x5m-usb-port
+    paths:
+      - "meta-local/recipes-local/x5m-open-kmods/**"
+      - "meta-local/dynamic-layers/amlogic-layer/**"
+      - ".github/workflows/x5m-kernel-modules.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kbuild:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ARM64 kernel build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison flex build-essential gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu libssl-dev libelf-dev libncurses-dev
+      - name: Fetch the exact pinned OE-Alliance kernel source
+        run: |
+          set -euo pipefail
+          mkdir -p work
+          curl --fail --location --retry 3 \
+            https://github.com/oe-alliance-kernels/linux-amlogic/archive/eeab5aa52604bf3a869218e9709759a6bbb6513c.tar.gz \
+            -o work/linux-amlogic.tar.gz
+          mkdir work/kernel
+          tar -xzf work/linux-amlogic.tar.gz --strip-components=1 -C work/kernel
+          test -f work/kernel/common_drivers/include/linux/amlogic/aml_mbox.h
+          test -f work/kernel/common_drivers/include/uapi/amlogic/aml_kt.h
+          test -f work/kernel/include/uapi/linux/map_to_7segment.h
+      - name: Prepare the S905X5M-compatible kernel build tree
+        run: |
+          set -euo pipefail
+          make -C work/kernel O="$PWD/work/kernel-out" ARCH=arm64 \
+            CROSS_COMPILE=aarch64-linux-gnu- gtxcombo_defconfig
+          make -C work/kernel O="$PWD/work/kernel-out" ARCH=arm64 \
+            CROSS_COMPILE=aarch64-linux-gnu- -j2 modules_prepare
+      - name: Compile the independent public X5M modules
+        run: |
+          set -euo pipefail
+          source_root="$PWD/meta-local/recipes-local/x5m-open-kmods/files/drivers"
+          for module in display seckey irwakeup; do
+            echo "===== Building x5m $module ====="
+            make -C work/kernel O="$PWD/work/kernel-out" ARCH=arm64 \
+              CROSS_COMPILE=aarch64-linux-gnu- KBUILD_MODPOST_WARN=1 \
+              M="$source_root/$module" modules
+          done
+          test -s "$source_root/display/x5m_display.ko"
+          test -s "$source_root/seckey/x5m_seckey.ko"
+          test -s "$source_root/irwakeup/x5m_ir_wakeup.ko"
+          aarch64-linux-gnu-modinfo "$source_root/display/x5m_display.ko" >/dev/null
+          aarch64-linux-gnu-modinfo "$source_root/seckey/x5m_seckey.ko" >/dev/null
+          aarch64-linux-gnu-modinfo "$source_root/irwakeup/x5m_ir_wakeup.ko" >/dev/null
