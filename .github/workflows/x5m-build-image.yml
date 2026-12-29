@@ -91,6 +91,20 @@ jobs:
           cd build-enviroment
           rm -rf meta-local
           cp -a "$GITHUB_WORKSPACE/meta-local" meta-local
+
+          # OE-Alliance 6.0 discovers MACHINE configs only under meta-brands.
+          # Register the HD Satelit X5M machine as its own brand layer.
+          BRAND_DIR="meta-oe-alliance/meta-brands/meta-hdsatelit"
+          mkdir -p "$BRAND_DIR/conf/machine"
+          cp "$GITHUB_WORKSPACE/meta-local/conf/machine/hdsx5m.conf" "$BRAND_DIR/conf/machine/hdsx5m.conf"
+          cat > "$BRAND_DIR/conf/layer.conf" <<'LAYER'
+          BBPATH .= ":\${LAYERDIR}"
+          BBFILES += "\${LAYERDIR}/recipes-*/*.bb \${LAYERDIR}/recipes-*/*.bbappend \${LAYERDIR}/recipes-*/*/*.bb \${LAYERDIR}/recipes-*/*/*.bbappend"
+          BBFILE_COLLECTIONS += "hdsatelit"
+          BBFILE_PATTERN_hdsatelit := "^\${LAYERDIR}/"
+          BBFILE_PRIORITY_hdsatelit = "90"
+          LAYERSERIES_COMPAT_hdsatelit = "wrynose blacksail"
+          LAYER
           sudo mkdir -p /hds
           sudo chown "$USER":"$USER" /hds
           cp -a "$GITHUB_WORKSPACE/skin/usr" /hds/skin
@@ -106,7 +120,7 @@ jobs:
         run: |
           set -euo pipefail
           cd build-enviroment
-          make MACHINEBUILD=hdsx5m DISTRO=hdsatelit init
+          make MACHINE=hdsx5m DISTRO=hdsatelit init
           BUILD_DIR="$GITHUB_WORKSPACE/build-enviroment/builds/hdsatelit/release/hdsx5m"
           test -d "$BUILD_DIR"
           printf '\nBB_NUMBER_THREADS = "2"\nPARALLEL_MAKE = "-j2"\n' >> "$BUILD_DIR/conf/local.conf"
