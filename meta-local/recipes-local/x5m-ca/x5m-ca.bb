@@ -4,7 +4,7 @@ SUMMARY = "X5M SC2 hardware conditional-access bridge for softcams"
 DESCRIPTION = "Accepts the null ECM PID used by BISS/constant-CW systems and maps the legacy softcam ioctl interface to the S905X5M SC2 CA API."
 HOMEPAGE = "https://github.com/3bdlios/x5m-images"
 LICENSE = "GPL-2.0-only"
-LIC_FILES_CHKSUM = "file=${COMMON_LICENSE_DIR}/GPL-2.0-only;md5=801f80980d171dd6425610833a22dbe6"
+LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/GPL-2.0-only;md5=801f80980d171dd6425610833a22dbe6"
 
 FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
 SRC_URI = "file://ca-sc2.c file://x5m-ca"
