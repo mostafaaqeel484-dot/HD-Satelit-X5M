@@ -1,0 +1,16 @@
+{
+  "rootfs": "tmp/deploy/images/hdsx5m/hdsatelit-image-hdsx5m.tar.bz2",
+  "kernel": "work/x5m-input/amlx5m-kernel.img",
+  "kernel_url": "https://github.com/3bdlios/x5m-images/releases/download/amlx5m-0.9.8/kernel.img",
+  "kernel_sha256": "a3c7fb52558804baf76d59f388b50602ef42a636fe0376e98b568283fef2bbf9",
+  "recovery": "",
+  "dtb": "work/x5m-input/dtb.img",
+  "dtb_original": "",
+  "amlx5m_id": "",
+  "bootconfig": "",
+  "work": "work/x5m-usb-image-work",
+  "image_name": "hdsatelit-x5m.img",
+  "output": "dist/hdsatelit-x5m.img.zip",
+  "boot_partition_mib": 128,
+  "data_min_mib": 768
+}
