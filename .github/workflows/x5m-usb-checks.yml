@@ -27,7 +27,7 @@ jobs:
         run: |
           python -m py_compile image/x5m-usb-image.py boot/amlx5m/tools/mkscript.py boot/amlx5m/tools/mkbootimg.py boot/amlx5m-platform/ir-wakeup.py boot/amlx5m/enigma2/X5MBoot/plugin.py meta-local/recipes-local/x5m-frontpanel/files/frontpanel.py meta-local/recipes-local/x5m-frontpanel/files/X5MFrontDisplay/plugin.py meta-local/recipes-local/x5m-base-extras/files/X5MTimeshiftCompat/plugin.py
           grep -Fq 'if not told:' boot/amlx5m/enigma2/X5MBoot/plugin.py
-          sh -n boot/amlx5m/init boot/amlx5m-platform/x5m-autostart boot/amlx5m-platform/x5m-ir-keymap boot/amlx5m-platform/x5m-multiboot boot/amlx5m-platform/x5m-reboot boot/amlx5m-platform/x5m-hdd boot/amlx5m-platform/x5m-cpufreq meta-local/recipes-local/x5m-frontpanel/files/x5m-frontpanel meta-local/recipes-local/x5m-ca/files/x5m-ca meta-local/recipes-local/x5m-base-extras/files/X5MTimeshiftCompat/plugin.py
+          sh -n boot/amlx5m/init boot/amlx5m-platform/x5m-autostart boot/amlx5m-platform/x5m-ir-keymap boot/amlx5m-platform/x5m-multiboot boot/amlx5m-platform/x5m-reboot boot/amlx5m-platform/x5m-hdd boot/amlx5m-platform/x5m-cpufreq meta-local/recipes-local/x5m-frontpanel/files/x5m-frontpanel meta-local/recipes-local/x5m-ca/files/x5m-ca
           git apply --numstat meta-local/dynamic-layers/amlogic-layer/gtmedia/files/x5m/0103-drivers-x5m-display-and-proc-stb.patch >/dev/null
           gcc -fsyntax-only meta-local/recipes-local/x5m-ca/files/ca-sc2.c
           gcc -fsyntax-only meta-local/recipes-local/x5m-base-extras/files/src/audio-route.c
