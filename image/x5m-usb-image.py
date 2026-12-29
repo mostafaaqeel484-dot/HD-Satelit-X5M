@@ -280,7 +280,7 @@ def main() -> None:
             fail(f"output already exists; move it away before rebuilding: {p}")
     zip_path.parent.mkdir(parents=True, exist_ok=True)
 
-    boot_mib = int(cfg.get("boot_partition_mib", 128))
+    boot_mib = int(cfg.get("boot_partition_mib", 256))
     data_min_mib = int(cfg.get("data_min_mib", 768))
     if boot_mib < 96:
         fail("boot_partition_mib must be at least 96 MiB (kernel, recovery, DTB and scripts)")
@@ -405,7 +405,7 @@ def main() -> None:
             f"label-id: 0x{signature}\n"
             "unit: sectors\n\n"
             f"start={p1_start}, size={boot_sectors}, type=c\n"
-            f"start={p2_start}, size={kernel_sectors}, type=83\n"
+            f"start={p2_start}, size={kernel_sectors}, type=da\n"
             f"start={p3_start}, size={p3_sectors}, type=83\n"
         )
         run(["sfdisk", str(disk)], input_text=partition_table)
@@ -416,8 +416,8 @@ def main() -> None:
 
         # Re-check the recorded DOS partition geometry before producing the archive.
         dump = run(["sfdisk", "--dump", str(disk)])
-        if "type=c" not in dump or dump.count("type=83") != 2:
-            fail("partition table check failed; expected FAT32 + raw kernel + ext4 data")
+        if "type=c" not in dump or "type=da" not in dump or dump.count("type=83") != 1:
+            fail("partition table check failed; expected FAT32 + raw kernel type 0xDA + ext4 data")
 
         raw_tmp = raw_path.with_suffix(raw_path.suffix + ".partial")
         shutil.copy2(disk, raw_tmp)
