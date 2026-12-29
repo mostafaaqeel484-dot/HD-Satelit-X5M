@@ -6,7 +6,7 @@ SUMMARY = "Pinned S905X5M GX1137 frontend module from the upstream X5M feed"
 DESCRIPTION = "Installs the upstream gx1137_x5m.ko for Linux 5.15.196 only after vermagic and every modversion CRC are matched against this build's Module.symvers."
 HOMEPAGE = "https://github.com/3bdlios/x5m-images"
 LICENSE = "GPL-2.0-only"
-LIC_FILES_CHKSUM = "file=${COMMON_LICENSE_DIR}/GPL-2.0-only;md5=801f80980d171dd6425610833a22dbe6"
+LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/GPL-2.0-only;md5=801f80980d171dd6425610833a22dbe6"
 
 PV = "1.1.2"
 PR = "r0"
