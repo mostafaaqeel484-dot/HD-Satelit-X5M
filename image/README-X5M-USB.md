@@ -56,11 +56,19 @@ rebuilding.
 
 ## Resulting media layout
 
-| Partition | Format / label | Purpose |
+The live reference USB captured on 2026-12-29 reports an MBR/DOS table with
+these exact boundaries: partition 1 starts at sector 2048 and is 524288 sectors
+(256 MiB); partition 2 starts at sector 526336 and is 131072 sectors (64 MiB);
+partition 3 starts at sector 657408. The default image configuration now uses
+the same 256 MiB FAT partition and 64 MiB kernel partition. With 2048-sector
+alignment, the packager therefore reproduces the observed first two partition
+boundaries exactly.
+
+| Partition | Format / label / MBR type | Purpose |
 |---|---|---|
-| 1 | FAT32 `AMLX5BOOT` | U-Boot script, DTB, boot-menu kernel and recovery |
-| 2 | raw 64 MiB | kernel partition used by Enigma2 MultiBoot / ofgwrite |
-| 3 | ext4 `AMLX5DATA` | `linuxrootfs1` to `linuxrootfs4`, plus boot-system state |
+| 1 | FAT32 `AMLX5BOOT`, type `0x0C` | U-Boot script, DTB, boot-menu kernel and recovery |
+| 2 | raw 64 MiB, type `0xDA` | kernel partition used by Enigma2 MultiBoot / ofgwrite |
+| 3 | ext4 `AMLX5DATA`, type `0x83` | `linuxrootfs1` to `linuxrootfs4`, plus boot-system state |
 
 The amlx5m initramfs grows partition 3 on first boot according to the size of the actual USB
 device. When sufficient free space remains, the original `x5m-hdd` service creates optional
