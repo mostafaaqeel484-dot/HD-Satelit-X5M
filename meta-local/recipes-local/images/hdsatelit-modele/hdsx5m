@@ -1,0 +1,16 @@
+# HD Satelit X5M / Amlogic S905X5M (S7D), USB/SD-only boot.
+# Initial model-safety profile: deliberately UNCONFIRMED until checked on the physical receiver.
+format=1
+distro=hdsatelit
+model=Amlogic X5M (S905X5M / S7D)
+machine=hdsx5m
+machinebuild=hdsx5m
+chip=-
+boxtype=x5m
+hw=-
+partitions=-
+kernel_part=sda2
+kernel_kib=65536
+rootfs_part=sda3
+familie=meson64
+confirmat=nu
