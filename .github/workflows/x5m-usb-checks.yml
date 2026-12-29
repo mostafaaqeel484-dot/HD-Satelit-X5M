@@ -1,0 +1,71 @@
+name: X5M USB image packager checks
+
+on:
+  push:
+    branches:
+      - work/x5m-usb-port
+    paths:
+      - "image/**"
+      - "boot/amlx5m/**"
+      - ".github/workflows/x5m-usb-checks.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  packager-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Syntax and configuration
+        run: |
+          python -m py_compile image/x5m-usb-image.py boot/amlx5m/tools/mkscript.py boot/amlx5m/tools/mkbootimg.py
+          python -m json.tool image/hdsx5m-build-image.json >/dev/null
+      - name: Validate the upstream Android boot-image format
+        run: |
+          python - <<'PY'
+          import hashlib
+          import importlib.util
+          import struct
+          import tempfile
+          from pathlib import Path
+
+          spec = importlib.util.spec_from_file_location("x5m_pack", "image/x5m-usb-image.py")
+          pack = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(pack)
+
+          kernel = b"K" * 101
+          ramdisk = b"R" * 37
+          second = b""
+          sha = hashlib.sha1()
+          for part in (kernel, ramdisk, second):
+              sha.update(part)
+              sha.update(struct.pack("<I", len(part)))
+          header = struct.pack(
+              "<8s10I16s512s32s1024s",
+              b"ANDROID!", len(kernel), 0x02000000, len(ramdisk), 0x01000000,
+              0, 0, 0x00F00000, 0x00010000, 2048, 0, 0,
+              b"amlx5m test", b"console=ttyS0 amlx5m=1", sha.digest(), b""
+          )
+          page = lambda b: b + b"\0" * (-len(b) % 2048)
+          image = page(header) + page(kernel) + page(ramdisk)
+
+          with tempfile.TemporaryDirectory() as temp:
+              path = Path(temp) / "kernel.img"
+              path.write_bytes(image)
+              checked = pack.check_boot_image(path, pack.KERNEL_ADDRS, "kernel.img")
+              assert checked == image
+
+              recovery = bytearray(checked)
+              struct.pack_into("<II", recovery, 12, *pack.RECOVERY_ADDRS)
+              recovery_path = Path(temp) / "recovery.img"
+              recovery_path.write_bytes(recovery)
+              assert pack.check_boot_image(recovery_path, pack.RECOVERY_ADDRS, "recovery.img") == bytes(recovery)
+
+          assert pack.align(2049) == 4096
+          print("X5M boot-image header, SHA-1 id, recovery load addresses and alignment: OK")
+          PY
