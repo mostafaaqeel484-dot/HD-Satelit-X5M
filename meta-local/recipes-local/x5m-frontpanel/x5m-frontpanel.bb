@@ -4,7 +4,7 @@ SUMMARY = "S905X5M front-panel display and Enigma2 channel-name plugin"
 DESCRIPTION = "Reads the receiver's own Android front-panel GPIO configuration and passes the controller/pins to x5m_display. Adds the Enigma2 front display plugin."
 HOMEPAGE = "https://github.com/3bdlios/x5m-images"
 LICENSE = "GPL-2.0-only"
-LIC_FILES_CHKSUM = "file=${COMMON_LICENSE_DIR}/GPL-2.0-only;md5=801f80980d171dd6425610833a22dbe6"
+LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/GPL-2.0-only;md5=801f80980d171dd6425610833a22dbe6"
 
 FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
 SRC_URI = "file://x5m-frontpanel file://frontpanel.py file://X5MFrontDisplay/"
