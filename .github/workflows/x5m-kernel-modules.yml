@@ -22,7 +22,7 @@ jobs:
       - name: Install ARM64 kernel build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc bison flex build-essential gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu libssl-dev libelf-dev libncurses-dev
+          sudo apt-get install -y bc bison flex build-essential gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu libssl-dev libelf-dev libncurses-dev kmod
       - name: Fetch the exact pinned OE-Alliance kernel source
         run: |
           set -euo pipefail
@@ -55,6 +55,6 @@ jobs:
           test -s "$source_root/display/x5m_display.ko"
           test -s "$source_root/seckey/x5m_seckey.ko"
           test -s "$source_root/irwakeup/x5m_ir_wakeup.ko"
-          aarch64-linux-gnu-modinfo "$source_root/display/x5m_display.ko" >/dev/null
-          aarch64-linux-gnu-modinfo "$source_root/seckey/x5m_seckey.ko" >/dev/null
-          aarch64-linux-gnu-modinfo "$source_root/irwakeup/x5m_ir_wakeup.ko" >/dev/null
+          modinfo "$source_root/display/x5m_display.ko" >/dev/null
+          modinfo "$source_root/seckey/x5m_seckey.ko" >/dev/null
+          modinfo "$source_root/irwakeup/x5m_ir_wakeup.ko" >/dev/null
