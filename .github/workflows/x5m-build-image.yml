@@ -161,6 +161,10 @@ jobs:
           source ./env.source
           set -u
           export BB_NO_NETWORK="${BB_NO_NETWORK:-0}"
+          # Jellyfin is an optional feed-only package built from a private local archive
+          # that is not part of the USB image source set. Mask only that recipe for this
+          # X5M image build so an unavailable optional binary cannot abort global parsing.
+          printf '\nBBMASK += "meta-local/recipes-local/servere-media/jellyfin-server_12[.]4[.]bb"\n' >> conf/local.conf
           bitbake hdsatelit-image
 
       - name: Assemble the USB image
