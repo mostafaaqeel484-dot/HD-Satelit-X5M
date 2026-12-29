@@ -47,5 +47,7 @@ fi
 archive="${out%/}.tar.gz"
 tar -czf "$archive" -C "$out" .
 echo "Board capture created: $archive"
-echo "DTB SHA256: $(sha256sum "$out/dtb.img" | awk '{print $1}')"
+if command -v sha256sum >/dev/null 2>&1; then
+    echo "DTB SHA256: $(sha256sum "$out/dtb.img" | awk '{print $1}')"
+fi
 echo "This script only reads the live device tree and system metadata; it does not write eMMC or change boot settings."
