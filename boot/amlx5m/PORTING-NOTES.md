@@ -58,7 +58,17 @@ it is not a BitBake build and does not verify the receiver boot chain.
 
 The image has **not** yet been built or tested on the physical receiver. The exact-board
 `dtb.img` must be supplied from the working X5M device/media; do not substitute an X3, X4,
-or another board DTB. Remaining validation includes BitBake parsing/build, USB U-Boot
-discovery, partition growth, Enigma2 start confirmation, Android fallback, the three-failure
-recovery path, boot-image update rollback, DVB/GX1137 operation and Android preservation.
-Do not publish an installable image until those checks pass.
+or another board DTB.
+
+The original upstream X5M layer documents additional vendor inputs that are not in its public
+source tree and are not yet packaged in this HD Satelit port: the unchanged GX1137 vendor core
+object, six video/TEE/supplicant/loader files, and the prebuilt record-route library whose
+source still needs matching. The X5M kernel-module bundle, NIM/front-panel support, CA key
+module and deep-standby IR wake module must be integrated and checked against kernel 5.15.196.
+The original Enigma2 box-name patch and OE-Alliance branding/remote append files also remain
+outside this boot-only integration. Do not substitute unrelated modules or firmware.
+
+Remaining validation includes a real BitBake build, exact-board USB U-Boot discovery, partition
+growth, Enigma2 start confirmation, Android fallback, three-failure recovery, boot-image update
+rollback, GX1137 operation and Android preservation. Do not publish an installable image until
+those checks pass.
