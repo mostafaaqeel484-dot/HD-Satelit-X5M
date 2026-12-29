@@ -203,7 +203,6 @@ jobs:
           # that is not part of the USB image source set. Mask only that recipe for this
           # X5M image build so an unavailable optional binary cannot abort global parsing.
           printf '\nBBMASK += "meta-local/recipes-local/servere-media/jellyfin-server_12[.]4[.]bb"\n' >> conf/local.conf
-          bitbake -e hdsatelit-image | grep -n -B 3 -A 4 'gtx-multiboot' || true
           bitbake hdsatelit-image
 
       - name: Assemble the USB image
