@@ -39,7 +39,8 @@ The imported boot-system source remains GPL-3.0-only.
 - `meta-local/recipes-local/x5m-frontpanel/`: Android-read-only GPIO discovery, front-panel
   startup service and the Enigma2 channel-name/clock display plugin.
 - `meta-local/recipes-local/x5m-ca/`: the SC2/BISS compatibility library and softcam
-  integration script; it depends on the open seckey module package.
+  integration script; it depends on the open seckey module package. The GPL-3 attribution
+  helper from the upstream CA recipe is intentionally not linked into the GPL-2 library.
 - `image/x5m-usb-image.py`: creates a regular USB/SD disk-image file with the original
   FAT boot partition, raw 64 MiB kernel partition, ext4 slot-data partition and STARTUP
   records. It does not open physical block devices.
