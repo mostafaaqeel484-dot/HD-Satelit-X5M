@@ -34,8 +34,16 @@ The imported boot-system source remains GPL-3.0-only.
   append, plus the X5M-only non-DT source-name rewrite. The patch exposes Enigma2 OSD scaling,
   /proc/stb values, S905X5M chipset/boxtype identification and stable DVB adapter ordering.
 - `meta-local/recipes-local/x5m-open-kmods/`: a separate Kbuild recipe for the public
-  `x5m_display`, `x5m_seckey` and `x5m_ir_wakeup` modules. The recipe deliberately
-  excludes the private GX1137 core object, so these independent modules can be built alone.
+  `x5m_display`, `x5m_seckey`, `x5m_ir_wakeup` and `x5m_nim` modules. The recipe
+  deliberately excludes the private GX1137 core object, so these independent modules can be
+  built and checked separately.
+- `meta-local/recipes-local/x5m-gx1137-prebuilt/`: fetches only the upstream
+  `gx1137_x5m.ko` from the pinned X5M feed, verifies its SHA-256 and exact 5.15.196 vermagic,
+  and compares its imported symbol CRCs with the HD Satelit kernel's `Module.symvers`.
+  The package is not added to the machine image until that ABI check passes.
+- `/usr/sbin/x5m-tuner` is supplied as a manual validation command only; it is not registered
+  for automatic startup. It verifies the real frontend name before attaching the NIM metadata
+  module and setting demux sources. Enable it only after the correct board DTB is established.
 - `meta-local/recipes-local/x5m-frontpanel/`: Android-read-only GPIO discovery, front-panel
   startup service and the Enigma2 channel-name/clock display plugin.
 - `meta-local/recipes-local/x5m-ca/`: the SC2/BISS compatibility library and softcam
@@ -77,13 +85,15 @@ The image has **not** yet been built or tested on the physical receiver. The exa
 `dtb.img` must be supplied from the working X5M device/media; do not substitute an X3, X4,
 or another board DTB.
 
-The three public X5M modules are now included in a dedicated recipe, but have not yet been
-compiled against the pinned kernel or loaded on the receiver. The GX1137 DVB bridge remains
-blocked by the private `gx1137-core.o_shipped` object that the upstream repository explicitly
-does not publish. Six video/TEE/supplicant/loader files and the prebuilt record-route library
-also remain unavailable in the public source tree. The original Enigma2 box-name patch and
-OE-Alliance branding/remote append files remain outstanding. Do not substitute unrelated
-modules or firmware.
+The four public X5M modules are included in a dedicated recipe. An upstream GX1137 module is
+also available in the published OpenATV X5M feed; its SHA-256 and vermagic are confirmed, while
+the strict CRC comparison against the full pinned OE-A `Module.symvers` is still running.
+The GX1137 core object remains unavailable in the public source tree, so this is a pinned
+prebuilt rather than a source build. The tuner-start command is manual until the exact receiver
+DTB and frontend have been checked. Six video/TEE/supplicant/loader files and the prebuilt
+record-route library also remain unavailable in the public source tree. The original Enigma2
+box-name patch and OE-Alliance branding/remote append files remain outstanding. Do not
+substitute unrelated modules or firmware.
 
 Remaining validation includes a real BitBake build, exact-board USB U-Boot discovery, partition
 growth, Enigma2 start confirmation, Android fallback, three-failure recovery, boot-image update
