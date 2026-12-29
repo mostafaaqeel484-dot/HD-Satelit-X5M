@@ -40,15 +40,19 @@ jobs:
             mkdir -p "work/unpacked/${name%.ipk}"
             (
               cd "work/unpacked/${name%.ipk}"
+              echo "--- archive members ---"
+              ar t "../../ipk/$name"
               ar x "../../ipk/$name"
-              if [ -s control.tar.gz ]; then
-                tar -xzf control.tar.gz
+              control_archive=$(find . -maxdepth 1 -type f -name 'control.tar.*' | head -n 1)
+              data_archive=$(find . -maxdepth 1 -type f -name 'data.tar.*' | head -n 1)
+              if [ -n "$control_archive" ]; then
+                tar -xf "$control_archive"
                 echo "--- control ---"
                 cat control 2>/dev/null || cat ./control 2>/dev/null || true
               fi
-              if [ -s data.tar.gz ]; then
+              if [ -n "$data_archive" ]; then
                 mkdir data
-                tar -xzf data.tar.gz -C data
+                tar -xf "$data_archive" -C data
                 echo "--- payload ---"
                 find data -type f | sort
               fi
