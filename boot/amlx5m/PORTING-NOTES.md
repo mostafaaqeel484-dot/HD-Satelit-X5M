@@ -49,6 +49,10 @@ The imported boot-system source remains GPL-3.0-only.
 - `meta-local/recipes-local/x5m-ca/`: the SC2/BISS compatibility library and softcam
   integration script; it depends on the open seckey module package. The GPL-3 attribution
   helper from the upstream CA recipe is intentionally not linked into the GPL-2 library.
+- `meta-local/recipes-local/x5m-base-extras/`: builds the original open HDMI audio-route
+  and GE2D screenshot helper libraries and installs the optional timeshift EIT compatibility
+  plugin. It intentionally excludes the unpublished `libx5m-record-route.so` and signed
+  video/TEE assets; those are not silently replaced with unrelated binaries.
 - `image/x5m-usb-image.py`: creates a regular USB/SD disk-image file with the original
   FAT boot partition, raw 64 MiB kernel partition, ext4 slot-data partition and STARTUP
   records. It does not open physical block devices.
@@ -78,8 +82,9 @@ flashing path; the image assembler only creates regular files.
 
 The GitHub Actions checks have passed, including an end-to-end synthetic USB disk-image
 build with a temporary rootfs, kernel and DTB. They also check the machine/profile/package
-wiring, shell/Python syntax and patch-file format. This is not a BitBake build and does not
-verify that the kernel patch applies to the pinned source or that the receiver boot chain works.
+wiring, shell/Python syntax, the CA/audio/grab C source syntax and patch-file format. This is
+not a BitBake build and does not verify that the kernel patch applies to the pinned source
+or that the receiver boot chain works.
 
 The image has **not** yet been built or tested on the physical receiver. The exact-board
 `dtb.img` must be supplied from the working X5M device/media; do not substitute an X3, X4,
