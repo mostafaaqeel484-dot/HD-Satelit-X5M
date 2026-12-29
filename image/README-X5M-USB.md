@@ -8,7 +8,7 @@ and never writes to eMMC.
 
 1. Build the HD Satelit root filesystem with `MACHINE=hdsx5m`. The default configuration
    expects:
-   `tmp/deploy/images/hdsx5m/hdsatelit-image-hdsx5m.tar.bz2`.
+   `tmp/deploy/images/hdsx5m/hdsatelit-image-hdsx5m*.tar.bz2`. The pattern must match exactly one rootfs archive.
 2. Put the exact board's `dtb.img` at `work/x5m-input/dtb.img`. Use the DTB from the same
    working X5M receiver / its original X5M USB medium. Do not substitute an S905X3, X4, or
    another board's DTB.
