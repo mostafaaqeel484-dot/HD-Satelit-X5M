@@ -13,7 +13,9 @@ modules:
 
 modules_install:
 	@set -e; for d in $(SUBDIRS); do \
-		$(MAKE) -C "$(KERNEL_SRC)" O="$(O)" M="$(CURDIR)/$$d" modules_install; \
+		$(MAKE) -C "$(KERNEL_SRC)" O="$(O)" M="$(CURDIR)/$d" \
+			MODLIB="$(MODLIB)" INSTALL_MOD_PATH="$(INSTALL_MOD_PATH)" \
+			DEPMOD="$(DEPMOD)" INSTALL_FW_PATH="$(INSTALL_FW_PATH)" modules_install; \
 	done
 
 clean:
