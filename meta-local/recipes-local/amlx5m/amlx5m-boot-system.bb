@@ -65,7 +65,7 @@ do_install() {
     install -d ${D}${docdir}/amlx5m
     install -m 0644 ${S}/amlx5m/COPYING ${S}/amlx5m/README.md \
         ${S}/amlx5m/UPSTREAM-REVISION.txt ${D}${docdir}/amlx5m/
-    install -m 0644 ${S}/amlx5m-platform/PORTING-NOTES.md ${D}${docdir}/amlx5m/
+    install -m 0644 ${S}/amlx5m/PORTING-NOTES.md ${D}${docdir}/amlx5m/
 }
 
 pkg_postinst:${PN}:append() {
@@ -82,4 +82,4 @@ FILES:${PN} = "${E2_PLUGIN} ${E2_COMPONENTS}/X5MLook.py ${bindir}/amlx5m-update 
     ${sysconfdir}/rcS.d/S41x5m-multiboot ${sysconfdir}/rc6.d \
     ${X5M_DATA} ${docdir}/amlx5m"
 
-RDEPENDS:${PN} = "python3-core util-linux-blkid"
+RDEPENDS:${PN} = "python3-core python3-ctypes util-linux-blkid"
