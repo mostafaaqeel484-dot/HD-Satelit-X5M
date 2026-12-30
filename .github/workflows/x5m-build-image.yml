@@ -183,22 +183,42 @@ jobs:
           test -f "$GITHUB_WORKSPACE/build-enviroment/meta-oe-alliance/meta-brands/meta-amlogic/conf/machine/include/amlsd.inc"
           grep -q 'meta-brands/meta-amlogic' "$BUILD_DIR/conf/bblayers.conf"
 
-      - name: Restore sstate-cache
+      - name: Restore sstate-cache (try saved checkpoints in priority order)
+        id: restore_sstate
         uses: actions/cache/restore@v4
         with:
           path: /tmp/x5m-sstate-cache
-          # Pin the known-good 10.9 GB cache from the 12k-task build attempt.
-          key: x5m-sstate-52693353537-1
+          # Try the furthest checkpoint first, then fall back to older saved work.
+          key: x5m-sstate-current-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            x5m-sstate-52728014719-1
+            x5m-sstate-52693353537-1
+            x5m-sstate-52607245226-1
+
+      - name: Verify a real sstate-cache was restored
+        id: cache_check
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/x5m-sstate-cache
+          if find /tmp/x5m-sstate-cache -type f -print -quit | grep -q .; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+            du -sh /tmp/x5m-sstate-cache
+            echo "A saved sstate-cache checkpoint is available."
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::error::No saved sstate-cache checkpoint could be restored. Refusing to start a clean BitBake build."
+            exit 1
+          fi
 
       - name: Reuse restored sstate-cache
+        if: steps.cache_check.outputs.available == 'true'
         run: |
           set -euo pipefail
           mkdir -p build-enviroment/builds/hdsatelit/sstate-cache
-          if [ -d /tmp/x5m-sstate-cache ]; then
-            rsync -a /tmp/x5m-sstate-cache/ build-enviroment/builds/hdsatelit/sstate-cache/
-          fi
+          rsync -a /tmp/x5m-sstate-cache/ build-enviroment/builds/hdsatelit/sstate-cache/
 
       - name: Build HD Satelit X5M root filesystem
+        if: steps.cache_check.outputs.available == 'true'
         run: |
           set -euo pipefail
           cd build-enviroment/builds/hdsatelit/release/hdsx5m
@@ -221,18 +241,18 @@ jobs:
           timeout -s INT -k 10m 5h bitbake hdsatelit-image
 
       - name: Show sstate-cache size
-        if: always()
+        if: always() && steps.cache_check.outputs.available == 'true'
         run: du -sh build-enviroment/builds/hdsatelit/sstate-cache || true
 
       - name: Prepare stable sstate-cache snapshot
-        if: always()
+        if: always() && steps.cache_check.outputs.available == 'true'
         run: |
           mkdir -p /tmp/x5m-sstate-cache
           rsync -a --delete --exclude='hashserv.db*' \
             build-enviroment/builds/hdsatelit/sstate-cache/ /tmp/x5m-sstate-cache/
 
       - name: Save sstate-cache
-        if: always()
+        if: always() && steps.cache_check.outputs.available == 'true'
         uses: actions/cache/save@v4
         with:
           path: /tmp/x5m-sstate-cache
