@@ -16,21 +16,21 @@ jobs:
   audit:
     runs-on: ubuntu-24.04
     steps:
-      - name: List X5M branch cache entries without deleting anything
+      - name: List X5M cache entries across repository refs without deleting anything
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          echo "=== Cache entries for work/x5m-usb-port ==="
-          gh cache list --ref refs/heads/work/x5m-usb-port --limit 100 \
+          echo "=== Cache entries across repository refs (no --ref filter) ==="
+          gh cache list --limit 100 \
             --json id,key,sizeInBytes,createdAt,lastAccessedAt,ref \
             | tee /tmp/x5m-cache-list.json
           echo
           echo "=== Total bytes returned ==="
           jq '[.[].sizeInBytes] | add // 0' /tmp/x5m-cache-list.json
           echo
-          echo "=== X5M sstate entries ==="
+          echo "=== All X5M sstate entries and refs ==="
           jq -r '.[] | select(.key | startswith("x5m-sstate-")) |
             [.id, .key, .sizeInBytes, .createdAt, .lastAccessedAt, .ref] | @tsv' \
             /tmp/x5m-cache-list.json
