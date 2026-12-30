@@ -187,8 +187,8 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: /tmp/x5m-sstate-cache
-          key: x5m-sstate-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: x5m-sstate-
+          # Pin the known-good 10.9 GB cache from the 12k-task build attempt.
+          key: x5m-sstate-52728014719-1
 
       - name: Reuse restored sstate-cache
         run: |
