@@ -2,6 +2,11 @@ name: X5M sstate cache audit
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - work/x5m-usb-port
+    paths:
+      - .github/workflows/x5m-cache-audit.yml
 
 permissions:
   actions: read
