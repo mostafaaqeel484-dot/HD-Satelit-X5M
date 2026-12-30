@@ -48,23 +48,15 @@ do_install() {
     tar -xOf "$data_tar" "$member" > "$module"
     [ -s "$module" ] || bbfatal "GX1137: extracted module is empty"
 
-    # Use kmod's modinfo parser first. It understands kernel module metadata
-    # directly and avoids relying on readelf's human-readable section formatting.
-    # Keep readelf as a strict fallback for native kmod builds without modinfo.
-    vermagic=""
-    if [ -x "${STAGING_BINDIR_NATIVE}/modinfo" ]; then
-        vermagic=$(${STAGING_BINDIR_NATIVE}/modinfo -F vermagic "$module" 2>/dev/null | head -n 1 | tr -d '\r' || true)
-    fi
-    if [ -z "$vermagic" ]; then
-        vermagic=$(${STAGING_BINDIR_NATIVE}/readelf --wide --string-dump=.modinfo "$module" 2>/dev/null | \
-            sed -n 's/.*vermagic=//p' | head -n 1 | tr -d '\r' || true)
-    fi
+    # BitBake's task PATH includes kmod-native's sbin directory.
+    # Read module metadata directly; do not hide modinfo failures.
+    vermagic=$(modinfo -F vermagic "$module" | head -n 1)
     [ "$vermagic" = "5.15.196 SMP preempt mod_unload modversions aarch64" ] || \
         bbfatal "GX1137: unexpected vermagic '$vermagic'; module metadata is missing or does not match kernel 5.15.196"
 
     # Compare the module's symbol CRCs to the exact kernel build. A matching
     # vermagic string alone is not enough when CONFIG_MODVERSIONS is enabled.
-    python3 - "$module" "$symvers" "${STAGING_BINDIR_NATIVE}/modprobe" <<'PY'
+    python3 - "$module" "$symvers" "$(command -v modprobe)" <<'PY'
 import subprocess
 import sys
 
@@ -106,7 +98,7 @@ PY
     # Manual/diagnostic entry point only. It is not registered in rcS until the
     # exact receiver DTB has been verified; it checks the real FE ioctl before
     # loading x5m_nim and configuring the demux path.
-    install -D -m 0755 ${WORKDIR}/x5m-tuner "${D}${sbindir}/x5m-tuner"
+    install -D -m 0755 ${UNPACKDIR}/x5m-tuner "${D}${sbindir}/x5m-tuner"
 }
 
 # Keep the requested recipe name as a small meta-package; kernel-module-split
