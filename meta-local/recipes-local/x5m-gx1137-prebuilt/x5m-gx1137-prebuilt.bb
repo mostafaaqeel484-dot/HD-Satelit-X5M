@@ -48,12 +48,13 @@ do_install() {
     tar -xOf "$data_tar" "$member" > "$module"
     [ -s "$module" ] || bbfatal "GX1137: extracted module is empty"
 
-    # kmod-native provides modprobe for CRC inspection, but this build's
-    # native sysroot does not stage the separate modinfo frontend. Read the
-    # module's embedded .modinfo string with binutils-native instead.
-    vermagic=$(${STAGING_BINDIR_NATIVE}/strings -a "$module" | sed -n 's/^vermagic=//p')
+    # Read the ELF .modinfo section directly. A plain strings scan can miss
+    # this metadata in the stripped/prebuilt OEM module, yielding an empty
+    # vermagic even though the section is present.
+    vermagic=$(${STAGING_BINDIR_NATIVE}/readelf -p .modinfo "$module" 2>/dev/null | \
+        sed -n 's/.*vermagic=//p' | head -n 1 | tr -d '\r')
     [ "$vermagic" = "5.15.196 SMP preempt mod_unload modversions aarch64" ] || \
-        bbfatal "GX1137: unexpected vermagic '$vermagic'"
+        bbfatal "GX1137: unexpected vermagic '$vermagic' (could not read expected ELF .modinfo entry)"
 
     # Compare the module's symbol CRCs to the exact kernel build. A matching
     # vermagic string alone is not enough when CONFIG_MODVERSIONS is enabled.
