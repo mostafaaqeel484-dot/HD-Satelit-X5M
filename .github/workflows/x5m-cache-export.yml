@@ -7,7 +7,7 @@ on:
         description: "Exact surviving Actions cache key to export"
         required: true
         type: string
-        default: "x5m-sstate-52753192522-1"
+        default: "x5m-sstate-52843189209-1"
 
 permissions:
   contents: read
