@@ -188,7 +188,7 @@ jobs:
         with:
           path: /tmp/x5m-sstate-cache
           # Pin the known-good 10.9 GB cache from the 12k-task build attempt.
-          key: x5m-sstate-52728014719-1
+          key: x5m-sstate-52693353537-1
 
       - name: Reuse restored sstate-cache
         run: |
