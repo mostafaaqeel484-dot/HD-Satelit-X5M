@@ -17,34 +17,31 @@ PACKAGE_ARCH = "${MACHINE_ARCH}"
 inherit module
 
 DEPENDS += "virtual/kernel"
-EXTRA_OEMAKE += "KERNEL_SRC=${STAGING_KERNEL_DIR}"
 # x5m_display is loaded by x5m-frontpanel with the GPIO parameters read from Android.
 KERNEL_MODULE_AUTOLOAD += "x5m_seckey"
 
-# Each subdirectory is a standalone external module. The wrapper Makefile
-# builds them separately so the missing gx1137-core.o_shipped is never requested.
-MAKE_TARGETS = "modules"
-
+# Build all four subdirectory modules through the kernel's external-module
+# Kbuild entry point. This generates one top-level modules.order, which the
+# matching modules_install invocation consumes.
 do_compile() {
     unset CFLAGS CPPFLAGS CXXFLAGS LDFLAGS
-    oe_runmake -C "${S}" KERNEL_PATH=${STAGING_KERNEL_DIR} \
-        KERNEL_VERSION=${KERNEL_VERSION} \
+    oe_runmake -C "${STAGING_KERNEL_DIR}" M="${S}" \
+        KERNEL_VERSION="${KERNEL_VERSION}" \
         ${KERNEL_TOOLCHAIN_ARGS} \
-        O=${STAGING_KERNEL_BUILDDIR} \
+        O="${STAGING_KERNEL_BUILDDIR}" \
         KBUILD_EXTRA_SYMBOLS="${KBUILD_EXTRA_SYMBOLS}" \
         modules
 }
 
 do_install() {
     unset CFLAGS CPPFLAGS CXXFLAGS LDFLAGS
-    oe_runmake -C "${S}" KERNEL_PATH=${STAGING_KERNEL_DIR} \
-        KERNEL_VERSION=${KERNEL_VERSION} \
+    oe_runmake -C "${STAGING_KERNEL_DIR}" M="${S}" \
+        KERNEL_VERSION="${KERNEL_VERSION}" \
         ${KERNEL_TOOLCHAIN_ARGS} \
-        O=${STAGING_KERNEL_BUILDDIR} \
+        O="${STAGING_KERNEL_BUILDDIR}" \
         KBUILD_EXTRA_SYMBOLS="${KBUILD_EXTRA_SYMBOLS}" \
         MODLIB="${D}${KERNEL_MODULE_INSTALL_PREFIX}" \
         DEPMOD=echo \
         INSTALL_FW_PATH="${D}${firmwaredir}" \
         modules_install
 }
-
