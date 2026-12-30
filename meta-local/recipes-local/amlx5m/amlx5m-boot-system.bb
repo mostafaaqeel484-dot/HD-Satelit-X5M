@@ -50,7 +50,7 @@ do_install() {
 
     # Slot-good confirmation and clean shutdown/reboot handlers.
     install -d ${D}${sysconfdir}/init.d ${D}${sysconfdir}/rcS.d \
-        ${D}${sysconfdir}/rc6.d
+        ${D}${sysconfdir}/rc3.d ${D}${sysconfdir}/rc6.d
     install -m 0755 ${S}/amlx5m/slot/amlx5m-ok ${D}${sysconfdir}/init.d/amlx5m-ok
     install -m 0755 ${S}/amlx5m/slot/amlx5m-sync ${D}${sysconfdir}/init.d/amlx5m-sync
     install -m 0755 ${S}/amlx5m-platform/x5m-multiboot ${D}${sysconfdir}/init.d/x5m-multiboot
