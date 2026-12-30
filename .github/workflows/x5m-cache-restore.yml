@@ -1,0 +1,57 @@
+name: Restore HD Satelit X5M sstate-cache backup
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: hdsatelit-x5m-cache-restore
+  cancel-in-progress: false
+
+jobs:
+  restore-cache:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Download the verified backup artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: hdsatelit-x5m-sstate-backup
+          path: /tmp/hdsatelit-backup
+          repository: mostafaaqeel484-dot/HD-Satelit-X5M
+          run-id: 52810585287
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Validate and extract sstate-cache archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          ARCHIVE=/tmp/hdsatelit-backup/hdsatelit-x5m-sstate-backup.tar
+          test -s "$ARCHIVE"
+          echo "Backup archive:"
+          ls -lh "$ARCHIVE"
+          tar -tf "$ARCHIVE" | head -n 20
+          tar -xf "$ARCHIVE" -C /tmp
+          test -d /tmp/x5m-sstate-cache
+          COUNT="$(find /tmp/x5m-sstate-cache -type f | wc -l)"
+          test "$COUNT" -gt 0
+          echo "Restored files: $COUNT"
+          du -sh /tmp/x5m-sstate-cache
+          echo "Cache content validation passed."
+
+      - name: Save restored cache under the original checkpoint key
+        uses: actions/cache/save@v4
+        with:
+          path: /tmp/x5m-sstate-cache
+          key: x5m-sstate-52753192522-1
+
+      - name: Confirm saved cache contents
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "The cache/save action completed."
+          echo "Saved checkpoint key: x5m-sstate-52753192522-1"
+          du -sh /tmp/x5m-sstate-cache
