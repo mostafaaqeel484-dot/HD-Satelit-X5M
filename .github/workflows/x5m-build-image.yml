@@ -196,6 +196,7 @@ jobs:
             x5m-sstate-52739376322-1
             x5m-sstate-52742759333-1
             x5m-sstate-52607245226-1
+            x5m-sstate-
 
       - name: Verify a real sstate-cache was restored
         id: cache_check
