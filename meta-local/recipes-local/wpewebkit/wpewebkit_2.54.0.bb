@@ -428,11 +428,7 @@ SRC_URI:append:meson64 = " file://0008-GStreamer-require-gl-and-mpegts-only-when
 
 # X5M (S905X5M): create the hdsdvb quirk before the shared registry patch 0037.
 # The hdsx5m machine is aarch64 but does not inherit the meson64 or arm overrides.
-SRC_URI:append:hdsx5m = " file://0008-GStreamer-require-gl-and-mpegts-only-when-their-options-are-on.patch \\
-                             file://0009-GStreamer-add-the-hdsdvb-quirk-for-the-board-decoder-of-satellite-receivers.patch \\
-                             file://0010-GStreamer-punch-the-video-hole-when-painting-without-compositing.patch \\
-                             file://0011-GStreamer-hdsdvb-stops-decodebin3-at-the-caps-of-the-board-sinks.patch \\
-                             file://0012-GStreamer-hdsdvb-board-sinks-preroll-e2-async-for-playbin3-and-MSE.patch"
+SRC_URI:append:hdsx5m = " file://0008-GStreamer-require-gl-and-mpegts-only-when-their-options-are-on.patch file://0009-GStreamer-add-the-hdsdvb-quirk-for-the-board-decoder-of-satellite-receivers.patch file://0010-GStreamer-punch-the-video-hole-when-painting-without-compositing.patch file://0011-GStreamer-hdsdvb-stops-decodebin3-at-the-caps-of-the-board-sinks.patch file://0012-GStreamer-hdsdvb-board-sinks-preroll-e2-async-for-playbin3-and-MSE.patch"
 
 # Registrul comun contine toate decodoarele instalate.
 SRC_URI:append = " file://0037-GStreamer-shared-decoder-registry.patch"
