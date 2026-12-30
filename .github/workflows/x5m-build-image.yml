@@ -193,6 +193,10 @@ jobs:
           restore-keys: |
             x5m-sstate-52728014719-1
             x5m-sstate-52693353537-1
+            # Retained partial checkpoint: about 311 MB, reached BitBake task 1679.
+            x5m-sstate-52739376322-1
+            # Smaller later checkpoint: about 4.1 MB.
+            x5m-sstate-52742759333-1
             x5m-sstate-52607245226-1
 
       - name: Verify a real sstate-cache was restored
