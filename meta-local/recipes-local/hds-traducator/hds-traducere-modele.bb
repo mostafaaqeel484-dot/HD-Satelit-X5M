@@ -29,7 +29,7 @@ B = "${WORKDIR}/build-modele"
 inherit allarch python3native
 DEPENDS = "python3-numpy-native python3-pyyaml-native unzip-native"
 
-# Supported translation pairs. Romanian is intentionally excluded.
+# Supported translation pairs.
 HDS_PERECHI = "en-fr en-it en-ar"
 
 do_configure[noexec] = "1"
