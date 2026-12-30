@@ -48,7 +48,10 @@ do_install() {
     tar -xOf "$data_tar" "$member" > "$module"
     [ -s "$module" ] || bbfatal "GX1137: extracted module is empty"
 
-    vermagic=$(${STAGING_BINDIR_NATIVE}/modinfo -F vermagic "$module")
+    # kmod-native provides modprobe for CRC inspection, but this build's
+    # native sysroot does not stage the separate modinfo frontend. Read the
+    # module's embedded .modinfo string with binutils-native instead.
+    vermagic=$(${STAGING_BINDIR_NATIVE}/strings -a "$module" | sed -n 's/^vermagic=//p')
     [ "$vermagic" = "5.15.196 SMP preempt mod_unload modversions aarch64" ] || \
         bbfatal "GX1137: unexpected vermagic '$vermagic'"
 
