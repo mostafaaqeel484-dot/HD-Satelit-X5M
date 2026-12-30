@@ -33,11 +33,18 @@ jobs:
           echo "Restored files: $COUNT"
           du -sh /tmp/x5m-sstate-cache
 
-      - name: Upload downloadable cache backup
+      - name: Package cache with original filenames preserved
+        shell: bash
+        run: |
+          set -euo pipefail
+          tar -cf /tmp/hdsatelit-x5m-sstate-backup.tar -C /tmp x5m-sstate-cache
+          ls -lh /tmp/hdsatelit-x5m-sstate-backup.tar
+
+      - name: Upload downloadable cache archive
         uses: actions/upload-artifact@v4
         with:
           name: hdsatelit-x5m-sstate-backup
-          path: /tmp/x5m-sstate-cache/
+          path: /tmp/hdsatelit-x5m-sstate-backup.tar
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
