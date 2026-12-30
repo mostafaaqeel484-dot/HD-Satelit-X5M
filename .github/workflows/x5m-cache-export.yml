@@ -1,0 +1,43 @@
+name: Export HD Satelit X5M sstate-cache backup
+
+on:
+  workflow_dispatch:
+    inputs:
+      cache_key:
+        description: "Exact Actions cache key to export"
+        required: true
+        type: string
+        default: "x5m-sstate-52753192522-1"
+
+permissions:
+  contents: read
+
+jobs:
+  export-cache:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Restore selected X5M sstate-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: /tmp/x5m-sstate-cache
+          key: ${{ inputs.cache_key }}
+
+      - name: Verify restored cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d /tmp/x5m-sstate-cache
+          COUNT="$(find /tmp/x5m-sstate-cache -type f | wc -l)"
+          test "$COUNT" -gt 0
+          echo "Restored files: $COUNT"
+          du -sh /tmp/x5m-sstate-cache
+
+      - name: Upload downloadable cache backup
+        uses: actions/upload-artifact@v4
+        with:
+          name: hdsatelit-x5m-sstate-backup
+          path: /tmp/x5m-sstate-cache/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
