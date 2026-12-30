@@ -4,10 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       cache_key:
-        description: "Exact Actions cache key to export"
+        description: "Exact surviving Actions cache key to export"
         required: true
         type: string
-        default: "x5m-sstate-52753192522-1"
+        default: "x5m-sstate-52750710561-1"
 
 permissions:
   contents: read
@@ -22,12 +22,12 @@ jobs:
         with:
           path: /tmp/x5m-sstate-cache
           key: ${{ inputs.cache_key }}
+          fail-on-cache-miss: true
 
       - name: Verify restored cache
         shell: bash
         run: |
           set -euo pipefail
-          test -d /tmp/x5m-sstate-cache
           COUNT="$(find /tmp/x5m-sstate-cache -type f | wc -l)"
           test "$COUNT" -gt 0
           echo "Restored files: $COUNT"
