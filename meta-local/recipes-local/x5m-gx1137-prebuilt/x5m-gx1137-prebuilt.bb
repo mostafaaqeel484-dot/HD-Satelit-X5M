@@ -48,13 +48,19 @@ do_install() {
     tar -xOf "$data_tar" "$member" > "$module"
     [ -s "$module" ] || bbfatal "GX1137: extracted module is empty"
 
-    # Read the ELF .modinfo section directly. A plain strings scan can miss
-    # this metadata in the stripped/prebuilt OEM module, yielding an empty
-    # vermagic even though the section is present.
-    vermagic=$(${STAGING_BINDIR_NATIVE}/readelf -p .modinfo "$module" 2>/dev/null | \
-        sed -n 's/.*vermagic=//p' | head -n 1 | tr -d '\r')
+    # Use kmod's modinfo parser first. It understands kernel module metadata
+    # directly and avoids relying on readelf's human-readable section formatting.
+    # Keep readelf as a strict fallback for native kmod builds without modinfo.
+    vermagic=""
+    if [ -x "${STAGING_BINDIR_NATIVE}/modinfo" ]; then
+        vermagic=$(${STAGING_BINDIR_NATIVE}/modinfo -F vermagic "$module" 2>/dev/null | head -n 1 | tr -d '\r' || true)
+    fi
+    if [ -z "$vermagic" ]; then
+        vermagic=$(${STAGING_BINDIR_NATIVE}/readelf --wide --string-dump=.modinfo "$module" 2>/dev/null | \
+            sed -n 's/.*vermagic=//p' | head -n 1 | tr -d '\r' || true)
+    fi
     [ "$vermagic" = "5.15.196 SMP preempt mod_unload modversions aarch64" ] || \
-        bbfatal "GX1137: unexpected vermagic '$vermagic' (could not read expected ELF .modinfo entry)"
+        bbfatal "GX1137: unexpected vermagic '$vermagic'; module metadata is missing or does not match kernel 5.15.196"
 
     # Compare the module's symbol CRCs to the exact kernel build. A matching
     # vermagic string alone is not enough when CONFIG_MODVERSIONS is enabled.
