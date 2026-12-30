@@ -81,8 +81,8 @@ jobs:
           assert 'DEPENDS += "virtual/kernel"' in open_modules
           assert "gx1137" in open_modules.lower()
           assert all(x.is_file() for x in (ca_sources, display_source, ir_source, nim_source))
-          assert all(x in module_make for x in ("display", "seckey", "irwakeup", "nim"))
-          assert "SUBDIRS := display seckey irwakeup nim" in module_make
+          assert all(f"obj-m += {name}/" in module_make for name in ("display", "seckey", "irwakeup", "nim"))
+          assert 'M="${S}"' in open_modules and "modules_install" in open_modules
           print("X5M machine, model guard, kernel patch, audio, front-panel artwork, CA, GX1137 ABI recipe and public module sources: OK")
           PY
       - name: Check external-module build orchestration
@@ -93,13 +93,16 @@ jobs:
           .PHONY: modules modules_install
           modules:
           	@test -f "$(M)/Makefile"
+          	@printf '%s\n' display/ seckey/ irwakeup/ nim/ > "$(M)/modules.order"
           	@echo "module source directory: $(M)"
           modules_install:
           	@test -f "$(M)/Makefile"
-          	@echo "module install source directory: $(M)"
+          	@test -s "$(M)/modules.order"
+          	@echo "module install consumed top-level modules.order from $(M)"
           MAKE
-          make -C meta-local/recipes-local/x5m-open-kmods/files/drivers \
-            KERNEL_SRC="$PWD/work/fake-kernel" O="$PWD/work/fake-kernel-out" modules modules_install
+          MODULE_ROOT="$PWD/meta-local/recipes-local/x5m-open-kmods/files/drivers"
+          make -C work/fake-kernel M="$MODULE_ROOT" modules
+          make -C work/fake-kernel M="$MODULE_ROOT" modules_install
       - name: Validate upstream boot-image generation and recovery conversion
         run: |
           python - <<'PY'
