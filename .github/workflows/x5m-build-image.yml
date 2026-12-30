@@ -33,7 +33,7 @@ jobs:
       - name: Checkout HD Satelit X5M port
         uses: actions/checkout@v4
         with:
-          ref: work/x5m-usb-port
+          ref: ${{ github.ref }}
           fetch-depth: 1
 
       - name: Check inputs and runner capacity
@@ -191,6 +191,7 @@ jobs:
           # Try the furthest checkpoint first, then fall back to older saved work.
           key: x5m-sstate-current-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
+            x5m-sstate-52843189209-1
             x5m-sstate-52810897059-1
             x5m-sstate-52753192522-1
             x5m-sstate-52728014719-1
@@ -243,6 +244,8 @@ jobs:
           # that is not part of the USB image source set. Mask only that recipe for this
           # X5M image build so an unavailable optional binary cannot abort global parsing.
           printf '\nBBMASK += "meta-local/recipes-local/servere-media/jellyfin-server_12[.]4[.]bb"\n' >> conf/local.conf
+          # Validate the corrected prebuilt GX1137 recipe before the full image build.
+          timeout -s INT -k 2m 30m bitbake -c install x5m-gx1137-prebuilt
           timeout -s INT -k 10m 5h bitbake hdsatelit-image
 
       - name: Show sstate-cache size
@@ -256,12 +259,23 @@ jobs:
           rsync -a --delete --exclude='hashserv.db*' \
             build-enviroment/builds/hdsatelit/sstate-cache/ /tmp/x5m-sstate-cache/
 
-      - name: Save sstate-cache
+      - name: Package stable sstate-cache snapshot
         if: always() && steps.cache_check.outputs.available == 'true'
-        uses: actions/cache/save@v4
+        shell: bash
+        run: |
+          set -euo pipefail
+          tar -cf /tmp/hdsatelit-x5m-sstate-backup.tar -C /tmp x5m-sstate-cache
+          ls -lh /tmp/hdsatelit-x5m-sstate-backup.tar
+
+      - name: Upload sstate-cache snapshot artifact
+        if: always() && steps.cache_check.outputs.available == 'true'
+        uses: actions/upload-artifact@v4
         with:
-          path: /tmp/x5m-sstate-cache
-          key: x5m-sstate-${{ github.run_id }}-${{ github.run_attempt }}
+          name: hdsatelit-x5m-sstate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: /tmp/hdsatelit-x5m-sstate-backup.tar
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
 
       - name: Assemble the USB image
         run: |
