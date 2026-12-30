@@ -191,6 +191,7 @@ jobs:
           # Try the furthest checkpoint first, then fall back to older saved work.
           key: x5m-sstate-current-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
+            x5m-sstate-52810897059-1
             x5m-sstate-52753192522-1
             x5m-sstate-52728014719-1
             x5m-sstate-52693353537-1
