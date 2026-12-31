@@ -159,7 +159,7 @@ def install_archive(archive, data_root, slot, active_slot, good_slot,
         stream.flush()
         os.fsync(stream.fileno())
     try:
-        subprocess.run(["tar", "--numeric-owner", "--same-owner", "-xpf", archive, "-C", stage], check=True)
+        subprocess.run(["tar", "--numeric-owner", "-xpf", archive, "-C", stage], check=True)
         init = os.path.join(stage, "sbin", "init")
         model = os.path.join(stage, MODEL_MARKER)
         modules = os.path.join(stage, "lib", "modules", kernel_release)
