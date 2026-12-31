@@ -447,3 +447,4 @@ hds_lib_python_Components_install_PYTHON += lib/python/Components/HdsAccesWindow
 hds_lib_python_Components_install_PYTHON += lib/python/Components/HdsPazaCititoare.py
 hds_lib_python_Components_install_PYTHON += lib/python/Components/HdsCron.py
 hds_lib_python_Components_install_PYTHON += lib/python/Components/HdsLimbaFont.py
+hds_lib_python_Components_install_PYTHON += lib/python/Components/HdsX5mRootfsOTA.py
