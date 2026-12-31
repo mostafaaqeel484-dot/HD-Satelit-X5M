@@ -152,11 +152,15 @@ def _active_mount():
     raise OTAError("active root mount was not found")
 
 
-def _boot_version():
-    for path in ("/usr/share/amlx5m/VERSION", "/usr/lib/amlx5m/VERSION"):
+def _boot_version(boot_root):
+    for path in (os.path.join(boot_root, "amlx5m", "amlx5m.id"),
+                 "/usr/share/amlx5m/VERSION", "/usr/lib/amlx5m/VERSION"):
         try:
             with open(path, encoding="ascii") as stream:
-                return stream.read(128).strip()
+                value = stream.read(128).strip()
+            match = re.search(r"(?:amlx5m\\s+)?([0-9]+(?:\\.[0-9]+){2,3})", value)
+            if match:
+                return match.group(1)
         except OSError:
             continue
     raise OTAError("X5M boot-system version marker is missing; install the current boot package first")
@@ -175,8 +179,6 @@ class X5MRootfsOTA:
         manifest = validate_manifest(raw, signature, HdsSemnatura.verifica)
         if version_key(manifest["version"]) <= version_key(model.get("version", "")):
             raise OTAError("HD Satelit X5M is already up to date")
-        if version_key(_boot_version()) < version_key(manifest["minimum_boot_version"]):
-            raise OTAError("boot manager is too old for this OTA; install the new USB image first")
         if manifest["kernel_release"] != platform.uname().release:
             raise OTAError("rootfs kernel modules do not match the running kernel; a full USB image update is required")
         self.manifest = manifest
@@ -219,6 +221,14 @@ class X5MRootfsOTA:
             if pending is not None:
                 raise OTAError("another rootfs update is pending; reboot and confirm or roll it back first")
 
+            storage.mount(boot_node, boot_root, "vfat", "rw,noexec,umask=022")
+            mounted_boot = True
+            if version_key(_boot_version(boot_root)) < version_key(manifest["minimum_boot_version"]):
+                raise OTAError("boot manager is too old for this OTA; install the new USB image first")
+            active_record = storage.read(os.path.join(boot_root, "STARTUP_%d" % active))
+            if not active_record or ("root=UUID=" + data_uuid) not in active_record:
+                raise OTAError("active STARTUP record does not match this X5M data partition")
+
             target = None
             for slot in SLOTS:
                 if slot in (active, good):
@@ -240,6 +250,13 @@ class X5MRootfsOTA:
             if target is None:
                 raise OTAError("no safe inactive X5M slot is available")
 
+            target_record = storage.read(os.path.join(boot_root, "STARTUP_%d" % target))
+            if "rootsubdir=linuxrootfs%d" % target not in target_record or ("root=UUID=" + data_uuid) not in target_record:
+                raise OTAError("target STARTUP record does not point to this X5M data partition")
+            kernel_match = re.search(r"(?:^|\\s)kernel=(\\S+)", target_record)
+            if not kernel_match or os.path.realpath(kernel_match.group(1)) != os.path.realpath(storage.Medium.node(medium.kernel)):
+                raise OTAError("target STARTUP record does not point to this X5M kernel partition")
+
             if progress:
                 progress(0, manifest["rootfs"]["size"])
             _fetch_archive(manifest["rootfs"]["url"], archive, manifest["rootfs"]["size"],
@@ -254,15 +271,6 @@ class X5MRootfsOTA:
             )
             if not boot.slotInfo(data_root, target):
                 raise OTAError("staged rootfs did not pass the X5M boot-slot check")
-
-            storage.mount(boot_node, boot_root, "vfat", "rw,noexec,umask=022")
-            mounted_boot = True
-            record = storage.read(os.path.join(boot_root, "STARTUP_%d" % target))
-            if "rootsubdir=linuxrootfs%d" % target not in record or ("root=UUID=" + data_uuid) not in record:
-                raise OTAError("target STARTUP record does not point to this X5M data partition")
-            kernel_match = re.search(r"(?:^|\s)kernel=(\S+)", record)
-            if not kernel_match or os.path.realpath(kernel_match.group(1)) != os.path.realpath(storage.Medium.node(medium.kernel)):
-                raise OTAError("target STARTUP record does not point to this X5M kernel partition")
 
             slotstate.begin(data_root, target, set(SLOTS), active_slot=active)
             try:
