@@ -86,6 +86,33 @@ class ManifestTests(unittest.TestCase):
             with self.assertRaises(ota.OTAError):
                 ota.copy_regular_files([("/etc/passwd", "../outside")], target_root)
 
+    def test_finds_full_read_write_x5m_data_mount(self):
+        with tempfile.NamedTemporaryFile("w", delete=False) as stream:
+            stream.write("33 28 8:3 / /media/hdd rw,noatime - ext4 /dev/sda3 rw\\n")
+            path = stream.name
+        try:
+            self.assertEqual(ota._full_data_mount("/dev/sda3", path), "/media/hdd")
+        finally:
+            os.unlink(path)
+
+    def test_does_not_mistake_active_slot_bind_mount_for_full_data_partition(self):
+        with tempfile.NamedTemporaryFile("w", delete=False) as stream:
+            stream.write("25 1 8:3 /linuxrootfs1 / rw,noatime - ext4 /dev/sda3 rw\\n")
+            path = stream.name
+        try:
+            self.assertIsNone(ota._full_data_mount("/dev/sda3", path))
+        finally:
+            os.unlink(path)
+
+    def test_does_not_use_read_only_full_data_mount(self):
+        with tempfile.NamedTemporaryFile("w", delete=False) as stream:
+            stream.write("33 28 8:3 / /media/hdd ro,relatime - ext4 /dev/sda3 ro\\n")
+            path = stream.name
+        try:
+            self.assertIsNone(ota._full_data_mount("/dev/sda3", path))
+        finally:
+            os.unlink(path)
+
 
 if __name__ == "__main__":
     unittest.main()
