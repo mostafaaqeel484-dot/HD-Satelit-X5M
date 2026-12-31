@@ -208,7 +208,7 @@ class HdsImagineOnline(Screen):
 		self["pas"].setText(pas)
 		self._buton("key_green", verde)
 		self._buton("key_red", rosu)
-		self._buton("key_blue", _("Schimbă") if meniu else "")
+		self._buton("key_blue", _("X5M OTA") if meniu and self._este_x5m() else (_("Schimbă") if meniu else ""))
 
 	def _arata_feed(self):
 		A = IO._modul("HdsActualizari").actualizari
@@ -263,8 +263,19 @@ class HdsImagineOnline(Screen):
 		if self.din_meniu and self.io.faza == "liber" and IO.imagini_straine():
 			self.session.open(HdsImagineOnlineStraine)
 
+	def _este_x5m(self):
+		try:
+			with open("/etc/hdsatelit-model", "r", encoding="utf-8") as f:
+				return any(rand.strip() == "machine=hdsx5m" for rand in f)
+		except OSError:
+			return False
+
 	def standby(self):
 		if not self.din_meniu or self.io.faza != "liber":
+			return
+		if self._este_x5m():
+			from Screens.HdsX5mRootfsOTA import HdsX5mRootfsOTA
+			self.session.open(HdsX5mRootfsOTA)
 			return
 		valori = [v for v, _t in IO.VALORI_STANDBY]
 		acum = IO.config_imagine().standby.value
