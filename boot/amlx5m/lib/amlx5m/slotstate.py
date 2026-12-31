@@ -103,9 +103,13 @@ def rollback_target(data_root, available, attempts, max_tries=3):
     good = read_good(data_root)
     if good not in available or good == pending:
         return None
+    return good
+
+
+def finish_rollback(data_root):
+    """Commit the rollback state only after the boot partition accepted the fallback."""
     _write(_path(data_root, TRIES), 0)
     try:
         os.unlink(_path(data_root, PENDING))
     except FileNotFoundError:
         pass
-    return good
