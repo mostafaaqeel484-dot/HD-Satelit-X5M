@@ -30,7 +30,7 @@ No competing backup file is needed; the existing HD Satelit Enigma2 code already
 - `Components/HdsPaznic.py` periodically flushes confirmed settings to `/etc/enigma2/settings`, preserving last-channel values maintained by `HdsCanalTinut.py`.
 - The USB root filesystem keeps the settings persistent; `amlx5m-sync` syncs filesystems and requests a clean read-only remount on shutdown/reboot.
 
-## DTB and assets
-- `x5m-dtb.img` must match `work/x5m-input/dtb.img`; CI checks the FDT header, 90,240-byte size and BM201 compatible string.
+## Existing DTB and assets
+- The image build continues using the existing `work/x5m-input/dtb.img` input unchanged; it is not a newly integrated asset.
 - `x5m-audio.tgz` is listed and hashed in CI for review; it is not overlaid on top of the source-built audio components.
 - A rootfs post-process gate fails the image if Wi-Fi, tuner, audio, video-TEE or screenshot components are missing.
