@@ -41,6 +41,7 @@ do_install() {
     install -d ${D}${libdir}/x5m ${D}${sysconfdir}/udev/rules.d
     install -m 0755 ${S}/amlx5m-platform/ir-wakeup.py ${D}${libdir}/x5m/ir-wakeup.py
     install -m 0644 ${S}/amlx5m-platform/81-x5m-remote.rules ${D}${sysconfdir}/udev/rules.d/81-x5m-remote.rules
+    install -m 0644 ${S}/amlx5m-platform/82-x5m-wifi.rules ${D}${sysconfdir}/udev/rules.d/82-x5m-wifi.rules
 
     # Python modules used by the plugin and recovery/update helpers.
     install -d ${D}${libdir}/amlx5m/amlx5m

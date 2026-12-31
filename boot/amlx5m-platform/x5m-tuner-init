@@ -1,0 +1,19 @@
+#!/bin/sh
+# Start the GX1137 frontend before Enigma2 starts (rcS stage).
+case "${1:-start}" in
+    start)
+        /usr/sbin/x5m-tuner start
+        ;;
+    stop)
+        # Do not unload a frontend while Enigma2/DVB may still hold it.
+        exit 0
+        ;;
+    restart|force-reload)
+        /usr/sbin/x5m-tuner start
+        ;;
+    *)
+        echo "Usage: $0 {start|stop|restart}" >&2
+        exit 2
+        ;;
+esac
+exit $?
