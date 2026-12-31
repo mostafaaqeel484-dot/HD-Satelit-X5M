@@ -1,0 +1,40 @@
+name: X5M rootfs OTA safety tests
+
+on:
+  push:
+    branches:
+      - feature/x5m-rootfs-ota
+    paths:
+      - "boot/amlx5m/lib/amlx5m/slotstate.py"
+      - "boot/amlx5m/lib/amlx5m/rootfs_update.py"
+      - "boot/amlx5m/lib/amlx5m/menu.py"
+      - "boot/amlx5m/slot/amlx5m-ok"
+      - "image/x5m-usb-image.py"
+      - "tests/test_x5m_*.py"
+      - ".github/workflows/x5m-rootfs-ota-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  safety-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/x5m-rootfs-ota
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Python syntax
+        run: |
+          python -m py_compile \
+            boot/amlx5m/lib/amlx5m/slotstate.py \
+            boot/amlx5m/lib/amlx5m/rootfs_update.py \
+            boot/amlx5m/lib/amlx5m/menu.py \
+            image/x5m-usb-image.py
+      - name: Slot-state and rootfs archive tests
+        run: python -m unittest discover -s tests -p 'test_x5m_*.py' -v
+      - name: Enigma2 slot confirmation script syntax
+        run: sh -n boot/amlx5m/slot/amlx5m-ok
