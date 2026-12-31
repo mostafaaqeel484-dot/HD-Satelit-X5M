@@ -65,14 +65,17 @@ def ensure_good(data_root, available):
     return current
 
 
-def begin(data_root, slot, available):
-    """Mark a fully staged slot as pending; the caller switches STARTUP afterwards."""
+def begin(data_root, slot, available, active_slot=None):
+    """Mark a fully staged inactive slot as pending; caller switches STARTUP afterwards."""
     slot = _slot(slot)
     good = read_good(data_root)
+    pending = read_pending(data_root)
     if slot not in available:
         raise ValueError("target slot is not a verified bootable slot")
-    if slot == good:
-        raise ValueError("refusing to replace the confirmed-good slot")
+    if slot == good or slot == active_slot:
+        raise ValueError("refusing to replace the active or confirmed-good slot")
+    if pending is not None:
+        raise ValueError("another rootfs update is already pending")
     _write(_path(data_root, PENDING), slot)
     _write(_path(data_root, TRIES), 0)
 
