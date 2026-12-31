@@ -10,6 +10,7 @@ on:
       - "boot/amlx5m/lib/amlx5m/menu.py"
       - "boot/amlx5m/lib/amlx5m/boot.py"
       - "boot/amlx5m/slot/amlx5m-ok"
+      - "boot/amlx5m-platform/x5m-wifi"
       - "enigma2/lib/python/Components/HdsX5mRootfsOTA.py"
       - "enigma2/lib/python/Screens/HdsX5mRootfsOTA.py"
       - "enigma2/lib/python/Screens/HdsImagineOnline.py"

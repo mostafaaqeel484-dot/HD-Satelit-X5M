@@ -207,9 +207,9 @@ jobs:
         id: restore_sstate
         uses: actions/download-artifact@v4
         with:
-          name: hdsatelit-x5m-sstate-53030272585-1
+          name: hdsatelit-x5m-sstate-53038498496-1
           path: /tmp/x5m-restore
-          run-id: 53030272585
+          run-id: 53038498496
           github-token: ${{ github.token }}
 
       - name: Unpack sstate-cache
@@ -347,9 +347,9 @@ jobs:
             python3 -m pip install --target /tmp/x5m-sign-python cryptography
             if PYTHONPATH=/tmp/x5m-sign-python python3 tools/x5m-rootfs-manifest.py \
               --archive dist/x5m-rootfs.tar.bz2 \
-              --version 0.8.3 \
+              --version 0.8.4 \
               --kernel-release "$KERNEL_RELEASE" \
-              --release-tag x5m-0.8.3 \
+              --release-tag x5m-0.8.4 \
               --manifest dist/x5m-rootfs.json \
               --signature dist/x5m-rootfs.json.sig; then
               echo "signed=true" >> "$GITHUB_OUTPUT"
@@ -376,8 +376,8 @@ jobs:
         continue-on-error: true
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: x5m-0.8.3
-          name: HD Satelit X5M 0.8.3 OTA
+          tag_name: x5m-0.8.4
+          name: HD Satelit X5M 0.8.4 OTA
           draft: true
           prerelease: false
           make_latest: false

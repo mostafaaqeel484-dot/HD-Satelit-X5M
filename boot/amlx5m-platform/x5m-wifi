@@ -1,6 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
-# S905X5M onboard SDIO Wi-Fi power-up. udev is the fast path; rcS retries late nodes.
+# S905X5M onboard RTL8822CS SDIO Wi-Fi recovery and boot start.
+# A cold power-cycle is required on this board before the driver can initialize.
 case "${1:-start}" in
  start)
   mkdir -p /run/x5m
@@ -8,33 +9,56 @@ case "${1:-start}" in
   date -Iseconds
   power=/sys/class/aml_wifi/power
   tries=0
-  while [ ! -e "$power" ] && [ "$tries" -lt 8 ]; do sleep 1; tries=$((tries+1)); done
-  if [ ! -w "$power" ]; then echo "Wi-Fi power control not available: $power"; exit 0; fi
-  current=$(cat "$power" 2>/dev/null || echo 0)
-  if [ "$current" != "1" ]; then
-   if ! echo 1 > "$power"; then echo "Could not enable onboard Wi-Fi power"; exit 0; fi
-  fi
-  if command -v modprobe >/dev/null 2>&1; then
-   for module in rtl88x2cs 88x2cs; do
-    if modprobe "$module" >/dev/null 2>&1; then echo "Wi-Fi module available: $module"; break; fi
-   done
-  fi
-  tries=0
-  while [ "$tries" -lt 15 ]; do
-   for iface in /sys/class/net/*; do
-    [ -e "$iface" ] || continue
-    if [ -e "$iface/wireless" ] || [ -e "$iface/phy80211" ]; then
-     echo "Onboard Wi-Fi ready: ${iface##*/}"
-     exit 0
-    fi
-   done
+  while [ ! -w "$power" ] && [ "$tries" -lt 10 ]; do
    sleep 1
    tries=$((tries+1))
   done
-  echo "Wi-Fi power enabled; wireless interface not visible yet"
+  if [ ! -w "$power" ]; then
+   echo "Wi-Fi power control not available: $power"
+   exit 1
+  fi
+
+  # Stop any early supplicant and unload the previous driver instance.
+  killall wpa_supplicant 2>/dev/null || true
+  if [ -d /sys/module/88x2cs ]; then
+   if ! rmmod 88x2cs; then
+    echo "Could not unload 88x2cs; refusing a partial Wi-Fi restart"
+    exit 1
+   fi
+  fi
+
+  # This board needs the same power-cycle sequence verified on the receiver.
+  if ! echo 1 > "$power"; then
+   echo "Could not enable onboard Wi-Fi power"
+   exit 1
+  fi
+  sleep 8
+
+  if ! modprobe 88x2cs; then
+   echo "Could not load RTL8822CS module"
+   exit 1
+  fi
+  sleep 3
+
+  if ! ip link set wlan0 up; then
+   echo "Could not bring wlan0 up"
+   dmesg | grep -Ei 'rtl88|sdio|mmc2|timeout' | tail -40
+   exit 1
+  fi
+  echo "Onboard RTL8822CS ready: wlan0"
+  ip link show wlan0
   ;;
- stop) : ;; # Never power down a chip while the network stack may use it.
- restart|force-reload) "$0" start ;;
- *) echo "Usage: $0 {start|stop|restart}" >&2; exit 2 ;;
+ stop)
+  # Do not power down a chip while the network stack may use it.
+  :
+  ;;
+ restart|force-reload)
+  "$0" stop
+  "$0" start
+  ;;
+ *)
+  echo "Usage: $0 {start|stop|restart}" >&2
+  exit 2
+  ;;
 esac
 exit 0
