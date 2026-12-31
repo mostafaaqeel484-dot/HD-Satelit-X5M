@@ -228,6 +228,9 @@ class X5MRootfsOTA:
             active_record = storage.read(os.path.join(boot_root, "STARTUP_%d" % active))
             if not active_record or ("root=UUID=" + data_uuid) not in active_record:
                 raise OTAError("active STARTUP record does not match this X5M data partition")
+            active_kernel = re.search(r"(?:^|\\s)kernel=(\\S+)", active_record)
+            if not active_kernel or os.path.realpath(active_kernel.group(1)) != os.path.realpath(storage.Medium.node(medium.kernel)):
+                raise OTAError("active STARTUP record does not point to this X5M kernel partition")
 
             target = None
             for slot in SLOTS:
