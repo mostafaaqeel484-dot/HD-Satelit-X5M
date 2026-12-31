@@ -2,6 +2,12 @@ name: Build HD Satelit X5M USB image
 
 on:
   workflow_dispatch:
+    inputs:
+      publish_ota:
+        description: "Create a draft signed X5M OTA release (requires HDS_X5M_OTA_SIGNING_KEY secret)"
+        required: false
+        type: boolean
+        default: false
   push:
     branches:
       - work/x5m-usb-port
@@ -16,10 +22,11 @@ on:
       - "x5m-audio.tgz"
       - "x5m-video.tgz"
       - "tools/x5m-video-assets.py"
+      - "tools/x5m-rootfs-manifest.py"
       - ".github/workflows/x5m-build-image.yml"
 
 permissions:
-  contents: read
+  contents: write
   actions: read
 
 concurrency:
@@ -301,6 +308,81 @@ jobs:
           test -s hdsatelit-x5m.img.zip
           unzip -t hdsatelit-x5m.img.zip
           sha256sum -c hdsatelit-x5m.img.zip.sha256
+
+      - name: Prepare X5M rootfs OTA payload
+        id: rootfs_ota
+        env:
+          HDS_X5M_OTA_SIGNING_KEY: ${{ secrets.HDS_X5M_OTA_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp tmp/deploy/images/hdsx5m/hdsatelit-image-hdsx5m.tar.bz2 dist/x5m-rootfs.tar.bz2
+          KERNEL_RELEASE=$(python3 - <<'PY'
+          import re
+          import tarfile
+          from pathlib import Path
+          archive = Path("dist/x5m-rootfs.tar.bz2")
+          releases = set()
+          with tarfile.open(archive, "r:*") as tar:
+              for member in tar:
+                  name = member.name
+                  while name.startswith("./"):
+                      name = name[2:]
+                  match = re.match(r"^lib/modules/([^/]+)(?:/|$)", name)
+                  if match:
+                      releases.add(match.group(1))
+          if len(releases) != 1:
+              raise SystemExit("Expected exactly one kernel module ABI in X5M rootfs: " + repr(sorted(releases)))
+          print(next(iter(releases)))
+          PY
+          )
+          echo "kernel_release=$KERNEL_RELEASE"
+          if [ -z "${HDS_X5M_OTA_SIGNING_KEY:-}" ]; then
+            echo "::warning::HDS_X5M_OTA_SIGNING_KEY is not configured; the rootfs OTA archive will be an unsigned build artifact only."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          else
+            python3 -m pip install --user cryptography
+            python3 tools/x5m-rootfs-manifest.py \
+              --archive dist/x5m-rootfs.tar.bz2 \
+              --version 0.8.3 \
+              --kernel-release "$KERNEL_RELEASE" \
+              --release-tag x5m-0.8.3 \
+              --manifest dist/x5m-rootfs.json \
+              --signature dist/x5m-rootfs.json.sig
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Verify signed OTA payload before release
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_ota }}
+        run: |
+          set -euo pipefail
+          test -s dist/x5m-rootfs.json
+          test -s dist/x5m-rootfs.json.sig
+
+      - name: Create draft X5M OTA release
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_ota }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: x5m-0.8.3
+          name: HD Satelit X5M 0.8.3 OTA
+          draft: true
+          prerelease: false
+          make_latest: false
+          files: |
+            dist/x5m-rootfs.tar.bz2
+            dist/x5m-rootfs.json
+            dist/x5m-rootfs.json.sig
+
+      - name: Upload X5M rootfs OTA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: x5m-rootfs-ota
+          path: |
+            dist/x5m-rootfs.tar.bz2
+            dist/x5m-rootfs.json
+            dist/x5m-rootfs.json.sig
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Upload flashable image artifact
         uses: actions/upload-artifact@v4
