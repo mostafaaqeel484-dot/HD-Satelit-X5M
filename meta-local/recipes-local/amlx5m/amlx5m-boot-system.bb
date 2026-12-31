@@ -44,7 +44,8 @@ do_install() {
     install -m 0644 ${S}/amlx5m-platform/82-x5m-wifi.rules ${D}${sysconfdir}/udev/rules.d/82-x5m-wifi.rules
 
     # Python modules used by the plugin and recovery/update helpers.
-    install -d ${D}${libdir}/amlx5m/amlx5m
+    install -d ${D}${libdir}/amlx5m/amlx5m ${D}${datadir}/amlx5m
+    install -m 0644 ${S}/amlx5m/VERSION ${D}${datadir}/amlx5m/VERSION
     for f in ${S}/amlx5m/lib/amlx5m/*.py; do
         install -m 0644 "$f" ${D}${libdir}/amlx5m/amlx5m/
     done
@@ -103,4 +104,4 @@ FILES:${PN} = "${E2_PLUGIN} ${E2_COMPONENTS}/X5MLook.py ${bindir}/amlx5m-update 
     ${X5M_DATA} ${docdir}/amlx5m"
 FILES:${PN} += "${sysconfdir}/rcS.d/S05x5m-video"
 
-RDEPENDS:${PN} = "python3-core python3-ctypes python3-fcntl util-linux-blkid util-linux-sfdisk e2fsprogs-mke2fs ir-keytable"
+RDEPENDS:${PN} = "python3-core python3-ctypes python3-fcntl python3-netclient util-linux-blkid util-linux-sfdisk e2fsprogs-mke2fs ir-keytable"
