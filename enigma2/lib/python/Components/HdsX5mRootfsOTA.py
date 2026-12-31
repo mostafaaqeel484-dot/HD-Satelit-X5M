@@ -166,6 +166,62 @@ def _boot_version(boot_root):
     raise OTAError("X5M boot-system version marker is missing; install the current boot package first")
 
 
+def copy_regular_files(file_pairs, target_root):
+    """Copy only ordinary files from an explicit source/relative-path allowlist."""
+    copied = []
+    for source, relative in file_pairs:
+        if not isinstance(relative, str) or relative.startswith("/") or ".." in relative.split("/"):
+            raise OTAError("unsafe user-settings path")
+        if os.path.islink(source) or not os.path.isfile(source):
+            continue
+        destination = os.path.join(target_root, *relative.split("/"))
+        os.makedirs(os.path.dirname(destination), exist_ok=True)
+        shutil.copy2(source, destination)
+        copied.append(relative)
+    return copied
+
+
+def _copy_user_settings(target_root, settings_text):
+    """Preserve Enigma2 channels, bouquets, last service, motor/tuner settings and local softcam config."""
+    try:
+        from Screens import HdsSoftwareUpdate as image_update
+    except ImportError as error:
+        raise OTAError("cannot load the existing settings-preservation rules: " + str(error))
+    try:
+        files = image_update._fisiereDeCopiat(True)
+        copy_regular_files(files, target_root)
+        if settings_text is None:
+            settings_text = image_update._textSetari()
+        if settings_text is not None:
+            destination = os.path.join(target_root, "etc", "enigma2", "settings")
+            os.makedirs(os.path.dirname(destination), exist_ok=True)
+            image_update._scrieTextSetari(destination, image_update._faraCheiScoase(settings_text))
+        # Keep local network credentials and satellite tables on this same receiver.
+        for relative in (
+            "etc/wpa_supplicant.conf", "etc/network/interfaces", "etc/resolv.conf",
+            "etc/tuxbox/satellites.xml", "etc/tuxbox/terrestrial.xml", "etc/tuxbox/cables.xml",
+            "usr/keys/SoftCam.Key", "var/keys/SoftCam.Key",
+        ):
+            source = os.path.join("/", *relative.split("/"))
+            copy_regular_files(((source, relative),), target_root)
+        source_dir = "/etc/tuxbox/config"
+        if os.path.isdir(source_dir) and not os.path.islink(source_dir):
+            for current, directories, names in os.walk(source_dir, followlinks=False):
+                directories[:] = [name for name in directories
+                                  if not os.path.islink(os.path.join(current, name))]
+                for name in names:
+                    source = os.path.join(current, name)
+                    if os.path.islink(source) or not os.path.isfile(source):
+                        continue
+                    relative = os.path.relpath(source, "/")
+                    copy_regular_files(((source, relative),), target_root)
+        os.sync()
+    except Exception as error:
+        if isinstance(error, OTAError):
+            raise
+        raise OTAError("could not preserve receiver settings for the new slot: " + str(error))
+
+
 class X5MRootfsOTA:
     def __init__(self, log=print):
         self.log = log
@@ -184,7 +240,7 @@ class X5MRootfsOTA:
         self.manifest = manifest
         return manifest
 
-    def install(self, progress=None):
+    def install(self, progress=None, settings_text=None):
         manifest = self.manifest or self.check()
         model = _read_model()
         # Import the same storage/slot code that the X5M initramfs uses.
@@ -271,6 +327,7 @@ class X5MRootfsOTA:
                 replace=(os.path.isdir(os.path.join(data_root, "linuxrootfs%d" % target)) and
                          bool(os.listdir(os.path.join(data_root, "linuxrootfs%d" % target)))),
                 pending_slot=pending,
+                post_extract=lambda stage: _copy_user_settings(stage, settings_text),
             )
             if not boot.slotInfo(data_root, target):
                 raise OTAError("staged rootfs did not pass the X5M boot-slot check")
