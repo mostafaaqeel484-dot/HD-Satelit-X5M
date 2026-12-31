@@ -311,6 +311,8 @@ def main() -> None:
             (slot_root / f"linuxrootfs{n}").mkdir()
         (slot_root / "amlx5m").mkdir()
         (slot_root / "amlx5m" / "tries").write_text("0\n", encoding="ascii")
+        # Slot 1 is the factory-installed image and the initial rollback target.
+        (slot_root / "amlx5m" / "good-slot").write_text("1\n", encoding="ascii")
 
         # The HDSatelit rootfs is stored as slot 1 inside data partition 3.
         run(["tar", "--numeric-owner", "--same-owner", "-xpf", str(rootfs),
