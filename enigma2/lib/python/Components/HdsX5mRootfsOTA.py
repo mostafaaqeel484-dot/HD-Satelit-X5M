@@ -158,7 +158,7 @@ def _boot_version(boot_root):
         try:
             with open(path, encoding="ascii") as stream:
                 value = stream.read(128).strip()
-            match = re.search(r"(?:amlx5m\\s+)?([0-9]+(?:\\.[0-9]+){2,3})", value)
+            match = re.search(r"(?:amlx5m\s+)?([0-9]+(?:\.[0-9]+){2,3})", value)
             if match:
                 return match.group(1)
         except OSError:
@@ -228,7 +228,7 @@ class X5MRootfsOTA:
             active_record = storage.read(os.path.join(boot_root, "STARTUP_%d" % active))
             if not active_record or ("root=UUID=" + data_uuid) not in active_record:
                 raise OTAError("active STARTUP record does not match this X5M data partition")
-            active_kernel = re.search(r"(?:^|\\s)kernel=(\\S+)", active_record)
+            active_kernel = re.search(r"(?:^|\s)kernel=(\S+)", active_record)
             if not active_kernel or os.path.realpath(active_kernel.group(1)) != os.path.realpath(storage.Medium.node(medium.kernel)):
                 raise OTAError("active STARTUP record does not point to this X5M kernel partition")
 
@@ -256,7 +256,7 @@ class X5MRootfsOTA:
             target_record = storage.read(os.path.join(boot_root, "STARTUP_%d" % target))
             if "rootsubdir=linuxrootfs%d" % target not in target_record or ("root=UUID=" + data_uuid) not in target_record:
                 raise OTAError("target STARTUP record does not point to this X5M data partition")
-            kernel_match = re.search(r"(?:^|\\s)kernel=(\\S+)", target_record)
+            kernel_match = re.search(r"(?:^|\s)kernel=(\S+)", target_record)
             if not kernel_match or os.path.realpath(kernel_match.group(1)) != os.path.realpath(storage.Medium.node(medium.kernel)):
                 raise OTAError("target STARTUP record does not point to this X5M kernel partition")
 
