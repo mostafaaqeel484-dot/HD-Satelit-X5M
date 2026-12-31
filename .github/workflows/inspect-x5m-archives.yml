@@ -18,19 +18,26 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ github.ref }}
-      - name: Inspect archive contents without extracting to the runner
+      - name: Inspect archive contents
         shell: bash
         run: |
           set -euo pipefail
           for archive in x5m-audio.tgz x5m-video.tgz; do
-            test -s "$archive"
             echo "===== $archive ====="
             sha256sum "$archive"
             gzip -t "$archive"
             tar -tzvf "$archive"
-            echo "===== file types ====="
-            while IFS= read -r member; do
-              [ -n "$member" ] || continue
-              tar -xOf "$archive" "$member" 2>/dev/null | file -
-            done < <(tar -tzf "$archive" | head -n 100)
+          done
+          echo "===== x5m-video init script ====="
+          tar -xOzf x5m-video.tgz etc/init.d/x5m-video
+          echo "===== x5m-video-init.py ====="
+          tar -xOzf x5m-video.tgz usr/lib/x5m/video-init.py
+          echo "===== dreamaudiod dynamic dependencies ====="
+          tar -xOzf x5m-audio.tgz usr/bin/dreamaudiod > /tmp/dreamaudiod
+          readelf -d /tmp/dreamaudiod || true
+          echo "===== video helper dynamic dependencies ====="
+          for f in usr/lib/x5m/tee/tee_preload_fw usr/lib/x5m/tee/tee-supplicant usr/lib/x5m/tee/libteec.so.1.0.0 usr/lib/x5m/tee/libtee_preload_fw.so; do
+            tar -xOzf x5m-video.tgz "$f" > /tmp/$(basename "$f")
+            echo "--- $f ---"
+            readelf -d /tmp/$(basename "$f") || true
           done
