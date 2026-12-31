@@ -152,6 +152,24 @@ def _active_mount():
     raise OTAError("active root mount was not found")
 
 
+def _full_data_mount(data_device):
+    """Return an existing full-root mount of the X5M data partition, if present."""
+    wanted = os.path.realpath(data_device)
+    try:
+        with open("/proc/self/mountinfo", encoding="ascii", errors="replace") as stream:
+            for line in stream:
+                left, separator, right = line.partition(" - ")
+                fields = left.split()
+                after = right.split()
+                if (separator and len(fields) >= 5 and len(after) >= 2 and
+                        fields[3] == "/" and after[0] == "ext4" and
+                        os.path.realpath(after[1]) == wanted):
+                    return fields[4]
+    except OSError:
+        pass
+    return None
+
+
 def _boot_version(boot_root):
     for path in (os.path.join(boot_root, "amlx5m", "amlx5m.id"),
                  "/usr/share/amlx5m/VERSION", "/usr/lib/amlx5m/VERSION"):
@@ -264,15 +282,19 @@ class X5MRootfsOTA:
         if not data_uuid:
             raise OTAError("X5M data partition has no UUID")
 
-        data_root = "/run/x5m-rootfs-ota/data"
+        data_root = _full_data_mount(data_node)
+        mounted_data = False
+        if not data_root:
+            data_root = "/run/x5m-rootfs-ota/data"
+            os.makedirs(data_root, exist_ok=True)
         boot_root = "/run/x5m-rootfs-ota/boot"
-        os.makedirs(data_root, exist_ok=True)
         os.makedirs(boot_root, exist_ok=True)
-        mounted_data = mounted_boot = False
+        mounted_boot = False
         archive = os.path.join(data_root, ".x5m-rootfs-" + manifest["version"] + ".tar.bz2")
         try:
-            storage.mount(data_node, data_root, "ext4", "rw,noatime")
-            mounted_data = True
+            if not _full_data_mount(data_node):
+                storage.mount(data_node, data_root, "ext4", "rw,noatime")
+                mounted_data = True
             good = slotstate.ensure_good(data_root, {active})
             pending = slotstate.read_pending(data_root)
             if pending is not None:
