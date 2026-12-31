@@ -1,0 +1,283 @@
+# -*- coding: utf-8 -*-
+# SPDX-License-Identifier: GPL-2.0-only
+"""Signed, slot-based OTA for HD Satelit X5M. Never writes eMMC or the kernel partition."""
+import hashlib
+import json
+import os
+import platform
+import re
+import shutil
+import sys
+import urllib.request
+from urllib.parse import urlsplit
+
+MANIFEST_URL = "https://github.com/mostafaaqeel484-dot/HD-Satelit-X5M/releases/latest/download/x5m-rootfs.json"
+MANIFEST_SIGNATURE_URL = MANIFEST_URL + ".sig"
+MANIFEST_SCOPE = "x5m-rootfs.json"
+ARCHIVE_PREFIX = "https://github.com/mostafaaqeel484-dot/HD-Satelit-X5M/releases/download/"
+MAX_MANIFEST_BYTES = 64 * 1024
+MAX_SIGNATURE_BYTES = 8 * 1024
+MAX_ARCHIVE_BYTES = 4 * 1024 * 1024 * 1024
+SLOTS = (1, 2, 3, 4)
+
+
+class OTAError(ValueError):
+    pass
+
+
+def version_key(value):
+    if not isinstance(value, str) or not re.fullmatch(r"\d{1,3}(?:\.\d{1,3}){2,3}", value):
+        raise OTAError("invalid release version")
+    return tuple(int(part) for part in value.split("."))
+
+
+def validate_manifest(raw, signature, verify):
+    """Validate schema, signature and fixed X5M release-asset origin."""
+    if not isinstance(raw, bytes) or not raw or len(raw) > MAX_MANIFEST_BYTES:
+        raise OTAError("X5M release manifest is empty or too large")
+    if not isinstance(signature, bytes) or not signature or len(signature) > MAX_SIGNATURE_BYTES:
+        raise OTAError("X5M release signature is missing or too large")
+    good, reason, key_id = verify(raw, signature.decode("ascii"), MANIFEST_SCOPE)
+    if not good:
+        raise OTAError("X5M release signature rejected: " + str(reason))
+    try:
+        data = json.loads(raw.decode("utf-8"))
+    except (ValueError, UnicodeDecodeError):
+        raise OTAError("X5M release manifest is not valid JSON")
+    if not isinstance(data, dict) or data.get("format") != 1 or data.get("machine") != "hdsx5m":
+        raise OTAError("release is not a supported X5M rootfs update")
+    version_key(data.get("version"))
+    if not re.fullmatch(r"[A-Za-z0-9._+-]{1,128}", str(data.get("kernel_release", ""))):
+        raise OTAError("release kernel ABI is invalid")
+    version_key(data.get("minimum_boot_version"))
+    rootfs = data.get("rootfs")
+    if not isinstance(rootfs, dict):
+        raise OTAError("release has no rootfs archive")
+    url = rootfs.get("url", "")
+    parsed = urlsplit(url)
+    if parsed.scheme != "https" or parsed.netloc != "github.com" or not url.startswith(ARCHIVE_PREFIX) or parsed.query or parsed.fragment:
+        raise OTAError("rootfs archive URL is outside the trusted X5M release repository")
+    if not re.fullmatch(r"[0-9a-f]{64}", str(rootfs.get("sha256", ""))):
+        raise OTAError("rootfs SHA-256 is invalid")
+    try:
+        size = int(rootfs.get("size"))
+    except (TypeError, ValueError):
+        raise OTAError("rootfs archive size is invalid")
+    if size <= 0 or size > MAX_ARCHIVE_BYTES:
+        raise OTAError("rootfs archive size is outside supported limits")
+    data["rootfs"]["size"] = size
+    data["_signing_key"] = key_id
+    return data
+
+
+def _read_model(path="/etc/hdsatelit-model"):
+    values = {}
+    try:
+        with open(path, encoding="utf-8", errors="replace") as stream:
+            for line in stream:
+                if "=" in line:
+                    key, value = line.rstrip("\r\n").split("=", 1)
+                    values[key.strip()] = value.strip()
+    except OSError as error:
+        raise OTAError("cannot read receiver model marker: " + str(error))
+    if values.get("machine") != "hdsx5m":
+        raise OTAError("this update is only for HD Satelit X5M")
+    return values
+
+
+def _fetch_bytes(url, limit):
+    request = urllib.request.Request(url, headers={"User-Agent": "hdsatelit-x5m-ota/1", "Accept": "application/octet-stream"})
+    with urllib.request.urlopen(request, timeout=30) as response:
+        length = response.headers.get("Content-Length")
+        if length and int(length) > limit:
+            raise OTAError("server response exceeds the allowed size")
+        data = response.read(limit + 1)
+    if len(data) > limit:
+        raise OTAError("server response exceeds the allowed size")
+    return data
+
+
+def _fetch_archive(url, destination, expected_size, expected_sha256, progress=None):
+    request = urllib.request.Request(url, headers={"User-Agent": "hdsatelit-x5m-ota/1", "Accept": "application/octet-stream"})
+    digest = hashlib.sha256()
+    done = 0
+    temporary = destination + ".partial"
+    try:
+        with urllib.request.urlopen(request, timeout=45) as response, open(temporary, "wb") as output:
+            length = response.headers.get("Content-Length")
+            if length and int(length) != expected_size:
+                raise OTAError("download size differs from the signed release manifest")
+            while True:
+                block = response.read(1024 * 1024)
+                if not block:
+                    break
+                done += len(block)
+                if done > expected_size:
+                    raise OTAError("download is larger than the signed release manifest")
+                digest.update(block)
+                output.write(block)
+                if progress:
+                    progress(done, expected_size)
+            output.flush()
+            os.fsync(output.fileno())
+        if done != expected_size:
+            raise OTAError("download is incomplete")
+        if digest.hexdigest() != expected_sha256:
+            raise OTAError("rootfs download SHA-256 mismatch")
+        os.replace(temporary, destination)
+        return destination
+    except Exception:
+        try:
+            os.unlink(temporary)
+        except OSError:
+            pass
+        raise
+
+
+def _active_mount():
+    try:
+        with open("/proc/self/mountinfo", encoding="ascii", errors="replace") as stream:
+            rows = stream.readlines()
+    except OSError as error:
+        raise OTAError("cannot identify the active rootfs: " + str(error))
+    for line in rows:
+        left, separator, right = line.partition(" - ")
+        fields = left.split()
+        after = right.split()
+        if separator and len(fields) >= 5 and len(after) >= 2 and fields[4] == "/":
+            match = re.fullmatch(r"/linuxrootfs([1-4])", fields[3])
+            if not match:
+                raise OTAError("active root is not an X5M linuxrootfs slot")
+            return int(match.group(1)), after[1], fields[2]
+    raise OTAError("active root mount was not found")
+
+
+def _boot_version():
+    for path in ("/usr/share/amlx5m/VERSION", "/usr/lib/amlx5m/VERSION"):
+        try:
+            with open(path, encoding="ascii") as stream:
+                return stream.read(128).strip()
+        except OSError:
+            continue
+    raise OTAError("X5M boot-system version marker is missing; install the current boot package first")
+
+
+class X5MRootfsOTA:
+    def __init__(self, log=print):
+        self.log = log
+        self.manifest = None
+
+    def check(self):
+        model = _read_model()
+        raw = _fetch_bytes(MANIFEST_URL, MAX_MANIFEST_BYTES)
+        signature = _fetch_bytes(MANIFEST_SIGNATURE_URL, MAX_SIGNATURE_BYTES)
+        from Components import HdsSemnatura
+        manifest = validate_manifest(raw, signature, HdsSemnatura.verifica)
+        if version_key(manifest["version"]) <= version_key(model.get("version", "")):
+            raise OTAError("HD Satelit X5M is already up to date")
+        if version_key(_boot_version()) < version_key(manifest["minimum_boot_version"]):
+            raise OTAError("boot manager is too old for this OTA; install the new USB image first")
+        if manifest["kernel_release"] != platform.uname().release:
+            raise OTAError("rootfs kernel modules do not match the running kernel; a full USB image update is required")
+        self.manifest = manifest
+        return manifest
+
+    def install(self, progress=None):
+        manifest = self.manifest or self.check()
+        model = _read_model()
+        # Import the same storage/slot code that the X5M initramfs uses.
+        sys.path.insert(0, "/usr/lib/amlx5m")
+        from amlx5m import boot, rootfs_update, slotstate, storage
+
+        active, root_device, root_devno = _active_mount()
+        medium = storage.Medium(log=self.log)
+        data_node = storage.Medium.node(medium.data)
+        boot_node = storage.Medium.node(medium.boot)
+        if not data_node or not boot_node:
+            raise OTAError("X5M USB/SD boot medium is incomplete")
+        if os.path.realpath(root_device) != os.path.realpath(data_node):
+            raise OTAError("active rootfs and X5M data partition do not match")
+        if storage.blkid(data_node, "LABEL") != "AMLX5DATA" or storage.blkid(data_node, "TYPE") != "ext4":
+            raise OTAError("refusing an unrecognized X5M data partition")
+        if storage.blkid(boot_node, "LABEL") != "AMLX5BOOT" or storage.blkid(boot_node, "TYPE") != "vfat":
+            raise OTAError("refusing an unrecognized X5M boot partition")
+        data_uuid = storage.blkid(data_node, "UUID")
+        if not data_uuid:
+            raise OTAError("X5M data partition has no UUID")
+
+        data_root = "/run/x5m-rootfs-ota/data"
+        boot_root = "/run/x5m-rootfs-ota/boot"
+        os.makedirs(data_root, exist_ok=True)
+        os.makedirs(boot_root, exist_ok=True)
+        mounted_data = mounted_boot = False
+        archive = os.path.join(data_root, ".x5m-rootfs-" + manifest["version"] + ".tar.bz2")
+        try:
+            storage.mount(data_node, data_root, "ext4", "rw,noatime")
+            mounted_data = True
+            good = slotstate.ensure_good(data_root, {active})
+            pending = slotstate.read_pending(data_root)
+            if pending is not None:
+                raise OTAError("another rootfs update is pending; reboot and confirm or roll it back first")
+
+            target = None
+            for slot in SLOTS:
+                if slot in (active, good):
+                    continue
+                path = os.path.join(data_root, "linuxrootfs%d" % slot)
+                if not os.path.exists(path) or (os.path.isdir(path) and not os.listdir(path)):
+                    target = slot
+                    break
+            if target is None:
+                candidates = []
+                for slot in SLOTS:
+                    if slot in (active, good):
+                        continue
+                    path = os.path.join(data_root, "linuxrootfs%d" % slot)
+                    if os.path.isdir(path) and not os.path.islink(path):
+                        candidates.append((os.stat(path).st_mtime, slot))
+                if candidates:
+                    target = min(candidates)[1]
+            if target is None:
+                raise OTAError("no safe inactive X5M slot is available")
+
+            if progress:
+                progress(0, manifest["rootfs"]["size"])
+            _fetch_archive(manifest["rootfs"]["url"], archive, manifest["rootfs"]["size"],
+                           manifest["rootfs"]["sha256"], progress)
+            info = rootfs_update.install_archive(
+                archive, data_root, target, active, good,
+                manifest["rootfs"]["sha256"], manifest["rootfs"]["size"],
+                manifest["kernel_release"], machine="hdsx5m", log=self.log,
+                replace=bool(os.listdir(os.path.join(data_root, "linuxrootfs%d" % target))),
+                pending_slot=pending,
+            )
+            if not boot.slotInfo(data_root, target):
+                raise OTAError("staged rootfs did not pass the X5M boot-slot check")
+
+            storage.mount(boot_node, boot_root, "vfat", "rw,noexec,umask=022")
+            mounted_boot = True
+            record = storage.read(os.path.join(boot_root, "STARTUP_%d" % target))
+            if "rootsubdir=linuxrootfs%d" % target not in record or ("root=UUID=" + data_uuid) not in record:
+                raise OTAError("target STARTUP record does not point to this X5M data partition")
+            kernel_match = re.search(r"(?:^|\s)kernel=(\S+)", record)
+            if not kernel_match or os.path.realpath(kernel_match.group(1)) != os.path.realpath(storage.Medium.node(medium.kernel)):
+                raise OTAError("target STARTUP record does not point to this X5M kernel partition")
+
+            slotstate.begin(data_root, target, set(SLOTS), active_slot=active)
+            try:
+                settings = boot.Settings(boot_root)
+                settings.setNext(target)
+            except Exception:
+                slotstate.finish_rollback(data_root)
+                raise
+            self.log("X5M OTA: signed rootfs %s staged in slot %d; reboot required" % (manifest["version"], target))
+            return {"version": manifest["version"], "slot": target, "archive_sha256": info["sha256"]}
+        finally:
+            try:
+                os.unlink(archive)
+            except OSError:
+                pass
+            if mounted_boot:
+                storage.umount(boot_root)
+            if mounted_data:
+                storage.umount(data_root)
