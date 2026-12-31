@@ -13,16 +13,24 @@ case "${1:-start}" in start) ;; *) exit 0 ;; esac
     # amlx5m/tries on the data partition: the slot's / is a bind mount of linuxrootfsN in it.
     data=$(awk '$2 == "/" && $1 ~ "^/dev/" { print $1 }' /proc/mounts | tail -n 1)
     [ -b "$data" ] || exit 0
-    dir=/run/amlx5m-ok.$$
-    mkdir -p "$dir" && mount -t ext4 "$data" "$dir" || exit 0
+    dir=$(awk -v data="$data" '$4 == "/" && $9 == data && $6 ~ /(^|,)rw(,|$)/ { print $5; exit }' /proc/1/mountinfo)
+    own=0
+    if [ -z "$dir" ] || [ ! -d "$dir/amlx5m" ]; then
+        dir=/run/amlx5m-ok.$
+        mkdir -p "$dir" && mount -t ext4 "$data" "$dir" || exit 0
+        own=1
+    fi
     slot=$(awk '$5 == "/" && $4 ~ /^\/linuxrootfs[1-4]$/ { sub("^/linuxrootfs", "", $4); print $4; exit }' /proc/1/mountinfo)
     if [ -n "$slot" ] && [ -d "$dir/amlx5m" ]; then
         printf '%s\n' "$slot" > "$dir/amlx5m/good-slot.new"
         mv "$dir/amlx5m/good-slot.new" "$dir/amlx5m/good-slot"
         rm -f "$dir/amlx5m/pending-slot" "$dir/amlx5m/pending-slot.new"
         printf '0\n' > "$dir/amlx5m/tries"
+        sync
     fi
-    umount "$dir"
-    rmdir "$dir"
+    if [ "$own" -eq 1 ]; then
+        umount "$dir"
+        rmdir "$dir"
+    fi
 ) </dev/null >/dev/null 2>&1 &
 exit 0
