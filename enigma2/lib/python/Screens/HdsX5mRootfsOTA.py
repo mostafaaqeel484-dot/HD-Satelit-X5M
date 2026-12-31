@@ -89,6 +89,7 @@ class HdsX5mRootfsOTA(Screen):
         self["details"].setText(_("التحقق من SHA-256 ثم تجهيز Slot احتياطي."))
         self.worker = threading.Thread(target=self.install_worker, name="x5m-ota-install", daemon=True)
         self.worker.start()
+        self.timer.start(500, False)
 
     def install_worker(self):
         try:
