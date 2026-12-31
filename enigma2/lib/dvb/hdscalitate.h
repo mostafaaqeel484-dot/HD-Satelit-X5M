@@ -48,6 +48,13 @@ namespace hdscal
 			cab_max = 4200;
 			return true;
 		}
+		if (strstr(descriere, "GX1137"))
+		{
+			/* FE_READ_SNR is already in hundredths of dB; 16 dB = 100 %. */
+			ret = snr;
+			sat_max = 1600;
+			return true;
+		}
 		if (!strcmp(descriere, "AVL62X1"))
 		{
 			ret = snr;
