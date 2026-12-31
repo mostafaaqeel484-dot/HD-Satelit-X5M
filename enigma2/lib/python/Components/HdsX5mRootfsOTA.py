@@ -248,7 +248,8 @@ class X5MRootfsOTA:
                 archive, data_root, target, active, good,
                 manifest["rootfs"]["sha256"], manifest["rootfs"]["size"],
                 manifest["kernel_release"], machine="hdsx5m", log=self.log,
-                replace=bool(os.listdir(os.path.join(data_root, "linuxrootfs%d" % target))),
+                replace=(os.path.isdir(os.path.join(data_root, "linuxrootfs%d" % target)) and
+                         bool(os.listdir(os.path.join(data_root, "linuxrootfs%d" % target)))),
                 pending_slot=pending,
             )
             if not boot.slotInfo(data_root, target):
