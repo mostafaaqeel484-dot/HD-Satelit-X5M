@@ -184,13 +184,13 @@ jobs:
           test -f "$GITHUB_WORKSPACE/build-enviroment/meta-oe-alliance/meta-brands/meta-amlogic/conf/machine/include/amlsd.inc"
           grep -q 'meta-brands/meta-amlogic' "$BUILD_DIR/conf/bblayers.conf"
 
-      - name: Download sstate-cache of build 51
+      - name: Download sstate-cache of build 52
         id: restore_sstate
         uses: actions/download-artifact@v4
         with:
-          name: hdsatelit-x5m-sstate-52916528532-1
+          name: hdsatelit-x5m-sstate-52924773492-1
           path: /tmp/x5m-restore
-          run-id: 52916528532
+          run-id: 52924773492
           github-token: ${{ github.token }}
 
       - name: Unpack sstate-cache
