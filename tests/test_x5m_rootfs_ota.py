@@ -1,7 +1,10 @@
 import json
+import os
+import sys
 import unittest
 
-from enigma2.lib.python.Components import HdsX5mRootfsOTA as ota
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "enigma2", "lib", "python"))
+from Components import HdsX5mRootfsOTA as ota
 
 
 class ManifestTests(unittest.TestCase):
