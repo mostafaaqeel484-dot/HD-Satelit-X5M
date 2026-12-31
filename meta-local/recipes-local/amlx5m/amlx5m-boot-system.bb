@@ -64,7 +64,7 @@ do_install() {
     ln -s ../init.d/x5m-cpufreq ${D}${sysconfdir}/rc3.d/S99x5m-cpufreq
     ln -s ../init.d/x5m-reboot-prepare ${D}${sysconfdir}/rc6.d/S35x5m-reboot-prepare
     install -m 0755 ${S}/amlx5m-platform/x5m-wifi ${D}${sysconfdir}/init.d/x5m-wifi
-    ln -s ../init.d/x5m-wifi ${D}${sysconfdir}/rcS.d/S40x5m-wifi
+    ln -s ../init.d/x5m-wifi ${D}${sysconfdir}/rcS.d/S25x5m-wifi
     ln -s ../init.d/x5m-reboot ${D}${sysconfdir}/rc6.d/S89x5m-reboot
 
     # Exact upstream X5M plugin artwork for both 720p and 1080p Enigma2 desktops.
@@ -99,7 +99,7 @@ pkg_postrm:${PN}:append() {
 
 FILES:${PN} = "${E2_PLUGIN} ${E2_COMPONENTS}/X5MLook.py ${bindir}/amlx5m-update \
     ${sbindir}/x5m-autostart ${sbindir}/x5m-ir-keymap ${libdir}/x5m ${libdir}/amlx5m ${sysconfdir}/udev/rules.d ${sysconfdir}/init.d \
-    ${sysconfdir}/rcS.d/S30x5m-hdd ${sysconfdir}/rcS.d/S40x5m-wifi ${sysconfdir}/rcS.d/S41x5m-multiboot ${sysconfdir}/rc3.d/S99x5m-cpufreq ${sysconfdir}/rc6.d \
+    ${sysconfdir}/rcS.d/S30x5m-hdd ${sysconfdir}/rcS.d/S25x5m-wifi ${sysconfdir}/rcS.d/S41x5m-multiboot ${sysconfdir}/rc3.d/S99x5m-cpufreq ${sysconfdir}/rc6.d \
     ${X5M_DATA} ${docdir}/amlx5m"
 FILES:${PN} += "${sysconfdir}/rcS.d/S05x5m-video"
 

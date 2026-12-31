@@ -15,7 +15,7 @@ Target: S905X5M / S7D BM201, Linux 5.15.196, removable USB/SD root filesystem.
 
 ## Wi-Fi
 - The udev rule powers `/sys/class/aml_wifi/power` when the platform device appears or changes.
-- The S40 fallback service retries power-on, waits for the wireless netdev and best-effort loads the available `rtl88x2cs` / `88x2cs` module name.
+- The S25 fallback service retries power-on, waits for the wireless netdev and best-effort loads the available `rtl88x2cs` / `88x2cs` module name.
 - It does not force the interface up or create a connection; the saved network profile remains under Enigma2/network management.
 
 ## GX1137 tuner

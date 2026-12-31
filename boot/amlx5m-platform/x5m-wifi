@@ -8,7 +8,7 @@ case "${1:-start}" in
   date -Iseconds
   power=/sys/class/aml_wifi/power
   tries=0
-  while [ ! -e "$power" ] && [ "$tries" -lt 20 ]; do sleep 1; tries=$((tries+1)); done
+  while [ ! -e "$power" ] && [ "$tries" -lt 8 ]; do sleep 1; tries=$((tries+1)); done
   if [ ! -w "$power" ]; then echo "Wi-Fi power control not available: $power"; exit 0; fi
   current=$(cat "$power" 2>/dev/null || echo 0)
   if [ "$current" != "1" ]; then

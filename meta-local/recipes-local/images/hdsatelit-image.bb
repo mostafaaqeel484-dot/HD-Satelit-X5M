@@ -2431,7 +2431,7 @@ python hds_verify_x5m_media() {
     root = pathlib.Path(d.getVar('IMAGE_ROOTFS'))
     required = [
         'etc/rcS.d/S05x5m-video',
-        'etc/rcS.d/S40x5m-wifi',
+        'etc/rcS.d/S25x5m-wifi',
         'etc/rcS.d/S81x5m-tuner',
         'etc/udev/rules.d/82-x5m-wifi.rules',
         'etc/udev/rules.d/83-x5m-audio.rules',
