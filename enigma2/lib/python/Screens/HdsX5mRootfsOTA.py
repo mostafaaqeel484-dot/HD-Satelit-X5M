@@ -41,6 +41,7 @@ class HdsX5mRootfsOTA(Screen):
         self.result = None
         self.error = None
         self.progress = (0, 0)
+        self.settings_text = None
         self.phase = "check"
         self.worker = None
         self.timer = eTimer()
@@ -80,6 +81,13 @@ class HdsX5mRootfsOTA(Screen):
     def confirm_install(self, answer):
         if not answer or self.phase != "checked":
             return
+        try:
+            from Screens import HdsSoftwareUpdate
+            self.settings_text = HdsSoftwareUpdate._textSetari()
+        except Exception as error:
+            self["status"].setText(_("لم يبدأ التحديث؛ تعذّر تجهيز نسخة إعدادات الرسيفر"))
+            self["details"].setText(str(error))
+            return
         self.phase = "install"
         self.error = None
         self.result = None
@@ -93,7 +101,10 @@ class HdsX5mRootfsOTA(Screen):
 
     def install_worker(self):
         try:
-            self.result = self.service.install(progress=lambda done, total: setattr(self, "progress", (done, total)))
+            self.result = self.service.install(
+                progress=lambda done, total: setattr(self, "progress", (done, total)),
+                settings_text=self.settings_text,
+            )
         except Exception as error:
             self.error = str(error)
         self.phase = "finished"
