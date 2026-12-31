@@ -152,11 +152,11 @@ def _active_mount():
     raise OTAError("active root mount was not found")
 
 
-def _full_data_mount(data_device):
+def _full_data_mount(data_device, mountinfo_path="/proc/self/mountinfo"):
     """Return an existing full-root mount of the X5M data partition, if present."""
     wanted = os.path.realpath(data_device)
     try:
-        with open("/proc/self/mountinfo", encoding="ascii", errors="replace") as stream:
+        with open(mountinfo_path, encoding="ascii", errors="replace") as stream:
             for line in stream:
                 left, separator, right = line.partition(" - ")
                 fields = left.split()
