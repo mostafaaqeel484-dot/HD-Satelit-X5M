@@ -55,3 +55,5 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_x5m_*.py' -v
       - name: Enigma2 slot confirmation script syntax
         run: sh -n boot/amlx5m/slot/amlx5m-ok
+      - name: X5M Wi-Fi init script syntax
+        run: sh -n boot/amlx5m-platform/x5m-wifi
