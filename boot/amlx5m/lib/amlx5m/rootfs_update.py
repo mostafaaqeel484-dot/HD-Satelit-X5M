@@ -135,8 +135,20 @@ def install_archive(archive, data_root, slot, active_slot, good_slot,
         raise RootfsError("X5M data partition is not mounted")
     target = os.path.join(root, f"linuxrootfs{slot}")
     stage = os.path.join(root, f".linuxrootfs{slot}.hds-staging")
-    if os.path.islink(target) or os.path.islink(stage):
+    backup = os.path.join(root, f".linuxrootfs{slot}.hds-previous")
+    if any(os.path.islink(path) for path in (target, stage, backup)):
         raise RootfsError("refusing a symlinked slot path")
+    # Recover an interrupted same-filesystem rename before starting another install.
+    if os.path.exists(backup):
+        if os.path.isdir(target) and os.path.isfile(os.path.join(target, STAGE_MARKER)):
+            shutil.rmtree(target)
+            os.replace(backup, target)
+        elif not os.path.exists(target):
+            os.replace(backup, target)
+        else:
+            shutil.rmtree(backup)
+    if os.path.isdir(target) and os.path.isfile(os.path.join(target, STAGE_MARKER)):
+        shutil.rmtree(target)
     if os.path.exists(stage):
         marker = os.path.join(stage, STAGE_MARKER)
         if not os.path.isfile(marker):
@@ -170,9 +182,6 @@ def install_archive(archive, data_root, slot, active_slot, good_slot,
             if not re.search(rf"(?m)^machine={re.escape(machine)}\s*$", stream.read(64 * 1024)):
                 raise RootfsError(f"extracted rootfs is not for {machine}")
         os.sync()
-        backup = os.path.join(root, f".linuxrootfs{slot}.hds-previous")
-        if os.path.lexists(backup):
-            raise RootfsError("previous-slot recovery directory exists; left untouched")
         if target_exists:
             os.replace(target, backup)
         try:
