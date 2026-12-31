@@ -29,6 +29,8 @@ RDEPENDS:${PN}:remove:dreamtwo = "kernel-module-tun"
 RDEPENDS:${PN}:remove:gtcombo = "kernel-module-tun"
 # GXC1412A: GTX Combo (gtxcombo), acelasi nucleu 5.15.196 cu CONFIG_TUN=y (.config:2237), pkgdata fara kernel-module-tun.
 RDEPENDS:${PN}:remove:gtxcombo = "kernel-module-tun"
+# X5M: CONFIG_TUN=y, so TUN is built into the kernel and has no separate module package.
+RDEPENDS:${PN}:remove:hdsx5m = "kernel-module-tun"
 #
 # Octagon SF8008: load-ul producatorului incarca rtk_8822cbtusb.ko pe orice placa sf8008, iar placile cu cipul 8822C
 # (Supreme, V3 Supreme) ii cer firmware-ul; imaginile facute pentru masina il au in /lib/firmware (rtl8822cu_fw si
