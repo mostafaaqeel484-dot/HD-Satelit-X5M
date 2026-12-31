@@ -17,6 +17,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: hdsatelit-x5m-build
@@ -183,14 +184,21 @@ jobs:
           test -f "$GITHUB_WORKSPACE/build-enviroment/meta-oe-alliance/meta-brands/meta-amlogic/conf/machine/include/amlsd.inc"
           grep -q 'meta-brands/meta-amlogic' "$BUILD_DIR/conf/bblayers.conf"
 
-      - name: Restore sstate-cache (try saved checkpoints in priority order)
+      - name: Download sstate-cache of build 50
         id: restore_sstate
-        uses: actions/cache/restore@v4
+        uses: actions/download-artifact@v4
         with:
-          path: /tmp/x5m-sstate-cache
-          # Pin this build to the exact checkpoint requested by the user.
-          key: x5m-sstate-52843189209-1
-          fail-on-cache-miss: true
+          name: hdsatelit-x5m-sstate-52888480739-1
+          path: /tmp/x5m-restore
+          run-id: 52888480739
+          github-token: ${{ github.token }}
+
+      - name: Unpack sstate-cache
+        run: |
+          set -euo pipefail
+          test -s /tmp/x5m-restore/hdsatelit-x5m-sstate-backup.tar
+          tar -xf /tmp/x5m-restore/hdsatelit-x5m-sstate-backup.tar -C /tmp
+          rm -rf /tmp/x5m-restore
 
       - name: Verify a real sstate-cache was restored
         id: cache_check
