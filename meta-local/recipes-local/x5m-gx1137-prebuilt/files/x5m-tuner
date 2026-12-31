@@ -26,12 +26,26 @@ PY2
   if ! grep -q '^x5m_nim ' /proc/modules; then
    modprobe x5m_nim "frontend_name=$frontend_name"
   fi
-  # Single physical frontend on BM201 TS0. Enigma may reselect sources for playback.
-  echo 0 > /sys/class/dmx/ts_clone
-  for d in 0 1 2 3 4 5 6 7 8 9; do
-   echo "$d local dma_$d" > /sys/class/dmx/dmx_source
-   echo "$d demod ts_0" > /sys/class/dmx/dmx_source
-  done
+  grep -q '^x5m_nim ' /proc/modules || { echo 'STOP: x5m_nim did not load'; exit 1; }
+  if [ -r /proc/bus/nim_sockets ]; then
+   echo '===== NIM sockets ====='
+   cat /proc/bus/nim_sockets
+  fi
+  # Single physical frontend on BM201 TS0. Optional sysfs controls must not
+  # abort startup after the GX1137 frontend has already been identified.
+  if [ -w /sys/class/dmx/ts_clone ]; then
+   echo 0 > /sys/class/dmx/ts_clone || echo 'WARN: could not set ts_clone'
+  else
+   echo 'WARN: /sys/class/dmx/ts_clone is unavailable'
+  fi
+  if [ -w /sys/class/dmx/dmx_source ]; then
+   for d in 0 1 2 3 4 5 6 7 8 9; do
+    echo "$d local dma_$d" > /sys/class/dmx/dmx_source || echo "WARN: local DMA source failed for demux $d"
+    echo "$d demod ts_0" > /sys/class/dmx/dmx_source || echo "WARN: demod source failed for demux $d"
+   done
+  else
+   echo 'WARN: /sys/class/dmx/dmx_source is unavailable'
+  fi
   echo 'GX1137 ready'
   ;;
  stop) : ;; # Keep the callback resident while DVB still has references.

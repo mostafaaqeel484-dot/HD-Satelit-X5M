@@ -13,6 +13,10 @@ on:
       - "boot/amlx5m-platform/**"
       - "image/**"
       - "work/x5m-input/dtb.img"
+      - "x5m-audio.tgz"
+      - "x5m-video.tgz"
+      - "x5m-dtb.img"
+      - "tools/x5m-video-assets.py"
       - ".github/workflows/x5m-build-image.yml"
 
 permissions:
@@ -61,6 +65,14 @@ jobs:
             /opt/ghc /usr/local/.ghcup
           echo "Disk after cleanup:"
           df -h /
+
+      - name: Audit the three X5M hardware inputs
+        run: |
+          set -euo pipefail
+          python3 tools/x5m-video-assets.py list x5m-audio.tgz
+          python3 tools/x5m-video-assets.py extract-video x5m-video.tgz /tmp/x5m-video-assets-audit
+          python3 tools/x5m-video-assets.py check-dtb x5m-dtb.img
+          cmp -s x5m-dtb.img work/x5m-input/dtb.img
 
       - name: Install OpenEmbedded build dependencies
         run: |
@@ -142,6 +154,8 @@ jobs:
           rm -rf boot/amlx5m boot/amlx5m-platform
           cp -a "$GITHUB_WORKSPACE/boot/amlx5m" boot/amlx5m
           cp -a "$GITHUB_WORKSPACE/boot/amlx5m-platform" boot/amlx5m-platform
+          install -m 0644 "$GITHUB_WORKSPACE/x5m-video.tgz" boot/x5m-video.tgz
+          install -m 0644 "$GITHUB_WORKSPACE/tools/x5m-video-assets.py" boot/x5m-video-assets.py
           test -s boot/amlx5m/VERSION
           test -s boot/amlx5m/enigma2/X5MBoot/plugin.py
           test -s boot/amlx5m-platform/X5MLook.py

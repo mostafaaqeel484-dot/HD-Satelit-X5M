@@ -1,0 +1,35 @@
+name: Audit X5M hardware assets
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - work/x5m-usb-port
+    paths:
+      - "x5m-audio.tgz"
+      - "x5m-video.tgz"
+      - "x5m-dtb.img"
+      - "work/x5m-input/dtb.img"
+      - "tools/x5m-video-assets.py"
+      - ".github/workflows/x5m-assets-audit.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 1
+      - name: Inspect the three X5M inputs
+        run: |
+          set -euo pipefail
+          python3 tools/x5m-video-assets.py list x5m-audio.tgz
+          python3 tools/x5m-video-assets.py extract-video x5m-video.tgz /tmp/x5m-video-assets
+          python3 tools/x5m-video-assets.py check-dtb x5m-dtb.img
+          cmp -s x5m-dtb.img work/x5m-input/dtb.img
+          echo "All three X5M inputs passed their integrity checks."

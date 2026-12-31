@@ -2418,3 +2418,48 @@ HDS_NAND_TOLERANTA:vusolo = "2"
 MKUBIFS_ARGS:remove:vusolo:hdsflashmic = "-x favor_lzo -X 1"
 MKFS_EXTRA:vusolo:hdsflashmic = "-F -xzlib"
 require hdsatelit-image-fbr.inc
+
+
+# X5M release gate: fail the rootfs build if any board-specific media, Wi-Fi,
+# tuner or screenshot component was silently omitted by package resolution.
+ROOTFS_POSTPROCESS_COMMAND:append:hdsx5m = " hds_verify_x5m_media "
+
+python hds_verify_x5m_media() {
+    import pathlib
+    if d.getVar('MACHINE') != 'hdsx5m':
+        return
+    root = pathlib.Path(d.getVar('IMAGE_ROOTFS'))
+    required = [
+        'etc/rcS.d/S05x5m-video',
+        'etc/rcS.d/S40x5m-wifi',
+        'etc/rcS.d/S81x5m-tuner',
+        'etc/udev/rules.d/82-x5m-wifi.rules',
+        'etc/udev/rules.d/83-x5m-audio.rules',
+        'usr/sbin/x5m-tuner',
+        'usr/lib/x5m/first-audio-out',
+        'usr/lib/x5m/libx5m-audio-route.so',
+        'usr/lib/x5m/libx5m-grab.so',
+        'usr/bin/grab',
+        'usr/bin/grab.real',
+    ]
+    missing = [name for name in required if not (root / name).is_file()]
+    video_files = (
+        'tee-supplicant', 'tee_preload_fw', 'libteec.so.1.0.0',
+        'libtee_preload_fw.so', '526fc4fc-7ee6-4a12-96e3-83da9565bce8.ta',
+        'video_ucode.bin',
+    )
+    missing += [
+        'usr/lib/x5m/tee/' + name for name in video_files
+        if not (root / 'usr/lib/x5m/tee' / name).is_file()
+    ]
+    module_sets = {
+        'GX1137 frontend': ('gx1137_x5m.ko',),
+        'X5M NIM bridge': ('x5m_nim.ko',),
+        'onboard Wi-Fi': ('88x2cs.ko', 'rtl88x2cs.ko'),
+    }
+    for label, names in module_sets.items():
+        if not any(list(root.rglob(name)) for name in names):
+            missing.append('kernel module: ' + label + ' (' + ' or '.join(names) + ')')
+    if missing:
+        bb.fatal('X5M rootfs is missing required hardware integration: ' + ', '.join(missing))
+}

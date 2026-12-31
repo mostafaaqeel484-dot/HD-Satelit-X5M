@@ -7,7 +7,9 @@ case "${1:-start}" in
 start)
     [ -f /run/x5m/video-ready ] && exit 0
     mkdir -p /run/x5m
-    python3 /usr/lib/x5m/video-init.py >> /run/x5m/video-init.log 2>&1
+    if ! python3 /usr/lib/x5m/video-init.py >> /run/x5m/video-init.log 2>&1; then
+        echo "x5m-video: TEE preload failed; see /run/x5m/video-init.log" >> /run/x5m/video-init.log
+    fi
     ;;
 esac
 exit 0

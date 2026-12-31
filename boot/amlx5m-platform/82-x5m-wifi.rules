@@ -1,1 +1,1 @@
-ACTION=="add", SUBSYSTEM=="platform", KERNEL=="aml_wifi", RUN+="/bin/sh -c 'echo 1 > /sys/class/aml_wifi/power'"
+ACTION=="add|change", SUBSYSTEM=="platform", KERNEL=="aml_wifi", RUN+="/bin/sh -c 'test -w /sys/class/aml_wifi/power && echo 1 > /sys/class/aml_wifi/power'"

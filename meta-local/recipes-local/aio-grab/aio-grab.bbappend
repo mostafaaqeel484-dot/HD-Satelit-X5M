@@ -86,3 +86,16 @@ SRC_URI:append = " file://grab-hevc-intretesut-cu-termen.patch"
 SRC_URI:append = " file://grab-un-singur-cititor.patch"
 RDEPENDS:${PN}:append:dm900 = " ffmpeg"
 RDEPENDS:${PN}:append:dm920 = " ffmpeg"
+
+# S905X5M: preload the GE2D capture interposer for every aio-grab caller.
+# Keep the upstream ELF as grab.real; the wrapper changes only this process environment.
+SRC_URI:append:x5m = " file://grab-x5m-wrapper"
+
+do_install:append:x5m() {
+    test -x ${D}${bindir}/grab
+    mv ${D}${bindir}/grab ${D}${bindir}/grab.real
+    install -m 0755 ${UNPACKDIR}/grab-x5m-wrapper ${D}${bindir}/grab
+}
+
+FILES:${PN}:append:x5m = " ${bindir}/grab.real"
+RDEPENDS:${PN}:append:x5m = " x5m-base-extras"
