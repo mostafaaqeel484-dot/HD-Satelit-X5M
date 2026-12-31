@@ -48,7 +48,7 @@ inherit autotools-brokensep pkgconfig python3native python3targetconfig
 # git; vezi README.md). Pentru o constructie fixata, SRCREV poate primi comiterea acelui depozit in locul lui ${AUTOREV}.
 SRC_URI = "git:///hds/hdsatelit-image;protocol=file;branch=main"
 SRCREV = "${AUTOREV}"
-PV = "0.8.3+git${SRCPV}"
+PV = "0.8.4+git${SRCPV}"
 
 # Compilatele cu hash verificat cer citirea sursei la fiecare import. Data
 # comuna din staging pastreaza constructia reproductibila si permite Python
