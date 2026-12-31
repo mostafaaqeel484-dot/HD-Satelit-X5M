@@ -71,6 +71,31 @@ class RootfsUpdateTests(unittest.TestCase):
         with open(keep) as stream:
             self.assertEqual(stream.read(), "safe")
 
+    def test_replaces_only_an_older_inactive_non_good_slot(self):
+        target = os.path.join(self.root, "linuxrootfs2")
+        os.mkdir(target)
+        with open(os.path.join(target, "old-system"), "w") as stream:
+            stream.write("old")
+        digest, size = self.expected()
+        rootfs_update.install_archive(
+            self.archive, self.root, 2, 1, 1, digest, size, "5.15.196",
+            log=lambda *_: None, replace=True, pending_slot=4,
+        )
+        self.assertTrue(os.path.isfile(os.path.join(target, "sbin", "init")))
+        self.assertFalse(os.path.exists(os.path.join(target, "old-system")))
+        self.assertFalse(os.path.exists(os.path.join(self.root, ".linuxrootfs2.hds-previous")))
+
+    def test_refuses_to_replace_pending_slot(self):
+        target = os.path.join(self.root, "linuxrootfs2")
+        os.mkdir(target)
+        digest, size = self.expected()
+        with self.assertRaises(rootfs_update.RootfsError):
+            rootfs_update.install_archive(
+                self.archive, self.root, 2, 1, 1, digest, size, "5.15.196",
+                replace=True, pending_slot=2,
+            )
+        self.assertEqual(os.listdir(target), [])
+
     def test_refuses_wrong_digest(self):
         _, size = self.expected()
         with self.assertRaises(rootfs_update.RootfsError):
