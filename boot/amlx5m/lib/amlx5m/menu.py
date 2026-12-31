@@ -674,7 +674,9 @@ def run(mode):
 		if emergency == "rollback":
 			target = app.settings.next()
 			log(f"automatic rollback: starting confirmed slot {target}")
-			choice = app.bootMenu(target if target in boot.SLOTS else 1)
+			# Do not show the normal selector here: the failed pending slot must not
+			# be selectable again before a successful fallback start.
+			choice = target if target in app.slots else 1
 		elif emergency:
 			log(f"emergency recovery: {emergency}")
 			app.setTries(0)
