@@ -33,6 +33,14 @@ class SlotStateTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             slotstate.begin(self.root, 3, {1, 2})
 
+    def test_begin_refuses_active_slot_and_existing_pending_update(self):
+        self.put("good-slot", 1)
+        with self.assertRaises(ValueError):
+            slotstate.begin(self.root, 2, {1, 2}, active_slot=2)
+        slotstate.begin(self.root, 2, {1, 2}, active_slot=1)
+        with self.assertRaises(ValueError):
+            slotstate.begin(self.root, 3, {1, 2, 3}, active_slot=1)
+
     def test_three_failed_starts_roll_back_to_good_slot(self):
         self.put("good-slot", 1)
         slotstate.begin(self.root, 2, {1, 2})
