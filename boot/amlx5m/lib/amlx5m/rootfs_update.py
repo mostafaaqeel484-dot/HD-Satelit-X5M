@@ -16,6 +16,7 @@ import tarfile
 
 SLOTS = (1, 2, 3, 4)
 MAX_ARCHIVE_BYTES = 4 * 1024 * 1024 * 1024
+MAX_EXPANDED_BYTES = 6 * 1024 * 1024 * 1024
 MODEL_MARKER = "etc/hdsatelit-model"
 STAGE_MARKER = ".hds-rootfs-staging"
 
@@ -94,6 +95,8 @@ def inspect_archive(archive, expected_sha256, expected_size, kernel_release,
                     raise RootfsError(f"unsupported archive entry: {name}")
                 if member.isfile():
                     expanded += member.size
+                    if expanded > MAX_EXPANDED_BYTES:
+                        raise RootfsError("expanded rootfs is larger than the supported safety limit")
                 if name == "sbin/init":
                     has_init = True
                 if name == f"lib/modules/{kernel_release}" or name.startswith(f"lib/modules/{kernel_release}/"):
@@ -165,11 +168,11 @@ def install_archive(archive, data_root, slot, active_slot, good_slot,
         with open(model, encoding="utf-8", errors="replace") as stream:
             if not re.search(rf"(?m)^machine={re.escape(machine)}\s*$", stream.read(64 * 1024)):
                 raise RootfsError(f"extracted rootfs is not for {machine}")
-        os.unlink(os.path.join(stage, STAGE_MARKER))
         os.sync()
         if os.path.exists(target):
             os.rmdir(target)
         os.replace(stage, target)
+        os.unlink(os.path.join(target, STAGE_MARKER))
         directory = os.open(root, os.O_RDONLY)
         try:
             os.fsync(directory)
