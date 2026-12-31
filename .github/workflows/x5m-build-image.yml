@@ -305,6 +305,8 @@ jobs:
           mkdir -p tmp/deploy/images/hdsx5m
           cp "${R[0]}" tmp/deploy/images/hdsx5m/hdsatelit-image-hdsx5m.tar.bz2
           sudo python3 image/x5m-usb-image.py --config image/hdsx5m-build-image.json
+          # The image builder needs root for loop devices; return generated files to the runner for OTA packaging and artifact upload.
+          sudo chown -R "$(id -u):$(id -g)" dist
           cd dist
           test -s hdsatelit-x5m.img.zip
           unzip -t hdsatelit-x5m.img.zip
