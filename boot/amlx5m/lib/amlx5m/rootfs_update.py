@@ -120,14 +120,15 @@ def inspect_archive(archive, expected_sha256, expected_size, kernel_release,
 
 def install_archive(archive, data_root, slot, active_slot, good_slot,
                     expected_sha256, expected_size, kernel_release,
-                    machine="hdsx5m", log=print):
+                    machine="hdsx5m", log=print, replace=False, pending_slot=None):
     """Extract to a hidden staging directory and atomically publish an inactive slot.
 
-    The destination must be empty. Existing active and confirmed-good slots are never
-    modified. No boot record is changed by this function.
+    The active, confirmed-good and pending slots are never modified. Replacing an older
+    populated slot is opt-in and uses a same-filesystem rename so the active fallback
+    remains bootable across interruption. No boot record is changed here.
     """
-    if slot not in SLOTS or slot in (active_slot, good_slot):
-        raise RootfsError("refusing to write the active or confirmed-good slot")
+    if slot not in SLOTS or slot in (active_slot, good_slot, pending_slot):
+        raise RootfsError("refusing to write the active, confirmed-good or pending slot")
     info = inspect_archive(archive, expected_sha256, expected_size, kernel_release, machine)
     root = os.path.realpath(data_root)
     if not os.path.isdir(root):
@@ -141,11 +142,11 @@ def install_archive(archive, data_root, slot, active_slot, good_slot,
         if not os.path.isfile(marker):
             raise RootfsError("staging path exists without our marker; left untouched")
         shutil.rmtree(stage)
-    if os.path.exists(target):
-        if not os.path.isdir(target) or os.listdir(target):
-            raise RootfsError("target slot is not empty; left untouched")
-    else:
-        os.mkdir(target)
+    target_exists = os.path.exists(target)
+    if target_exists and (not os.path.isdir(target) or os.path.islink(target)):
+        raise RootfsError("target slot is not a real directory; left untouched")
+    if target_exists and os.listdir(target) and not replace:
+        raise RootfsError("target slot is not empty; left untouched")
 
     stat = os.statvfs(root)
     free = stat.f_bavail * stat.f_frsize
@@ -169,10 +170,20 @@ def install_archive(archive, data_root, slot, active_slot, good_slot,
             if not re.search(rf"(?m)^machine={re.escape(machine)}\s*$", stream.read(64 * 1024)):
                 raise RootfsError(f"extracted rootfs is not for {machine}")
         os.sync()
-        if os.path.exists(target):
-            os.rmdir(target)
-        os.replace(stage, target)
+        backup = os.path.join(root, f".linuxrootfs{slot}.hds-previous")
+        if os.path.lexists(backup):
+            raise RootfsError("previous-slot recovery directory exists; left untouched")
+        if target_exists:
+            os.replace(target, backup)
+        try:
+            os.replace(stage, target)
+        except Exception:
+            if target_exists and os.path.isdir(backup) and not os.path.exists(target):
+                os.replace(backup, target)
+            raise
         os.unlink(os.path.join(target, STAGE_MARKER))
+        if target_exists:
+            shutil.rmtree(backup)
         directory = os.open(root, os.O_RDONLY)
         try:
             os.fsync(directory)
