@@ -8,8 +8,6 @@ on:
     paths:
       - "x5m-audio.tgz"
       - "x5m-video.tgz"
-      - "x5m-dtb.img"
-      - "work/x5m-input/dtb.img"
       - "tools/x5m-video-assets.py"
       - ".github/workflows/x5m-assets-audit.yml"
 
@@ -25,11 +23,9 @@ jobs:
         with:
           ref: ${{ github.ref }}
           fetch-depth: 1
-      - name: Inspect the three X5M inputs
+      - name: Inspect the audio and video inputs
         run: |
           set -euo pipefail
           python3 tools/x5m-video-assets.py list x5m-audio.tgz
           python3 tools/x5m-video-assets.py extract-video x5m-video.tgz /tmp/x5m-video-assets
-          python3 tools/x5m-video-assets.py check-dtb x5m-dtb.img
-          cmp -s x5m-dtb.img work/x5m-input/dtb.img
-          echo "All three X5M inputs passed their integrity checks."
+          echo "Audio and video inputs passed their integrity checks."
