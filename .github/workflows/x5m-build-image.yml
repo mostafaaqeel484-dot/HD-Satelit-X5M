@@ -184,13 +184,13 @@ jobs:
           test -f "$GITHUB_WORKSPACE/build-enviroment/meta-oe-alliance/meta-brands/meta-amlogic/conf/machine/include/amlsd.inc"
           grep -q 'meta-brands/meta-amlogic' "$BUILD_DIR/conf/bblayers.conf"
 
-      - name: Download sstate-cache of build 50
+      - name: Download sstate-cache of build 51
         id: restore_sstate
         uses: actions/download-artifact@v4
         with:
-          name: hdsatelit-x5m-sstate-52888480739-1
+          name: hdsatelit-x5m-sstate-52916528532-1
           path: /tmp/x5m-restore
-          run-id: 52888480739
+          run-id: 52916528532
           github-token: ${{ github.token }}
 
       - name: Unpack sstate-cache
@@ -279,11 +279,17 @@ jobs:
       - name: Assemble the USB image
         run: |
           set -euo pipefail
-          python3 image/x5m-usb-image.py --config image/hdsx5m-build-image.json
-          test -s dist/hdsatelit-x5m.img.zip
-          test -s dist/hdsatelit-x5m.img.zip.sha256
-          unzip -t dist/hdsatelit-x5m.img.zip
-          sha256sum -c dist/hdsatelit-x5m.img.zip.sha256
+          D=build-enviroment/builds/hdsatelit/release/hdsx5m/tmp/deploy
+          mapfile -t R < <(find "$D" -type f -path '*/images/hdsx5m/*' -name 'hdsatelit-*hdsx5m*.tar.bz2')
+          printf '%s\n' "${R[@]}"
+          test "${#R[@]}" -eq 1
+          mkdir -p tmp/deploy/images/hdsx5m
+          cp "${R[0]}" tmp/deploy/images/hdsx5m/hdsatelit-image-hdsx5m.tar.bz2
+          sudo python3 image/x5m-usb-image.py --config image/hdsx5m-build-image.json
+          cd dist
+          test -s hdsatelit-x5m.img.zip
+          unzip -t hdsatelit-x5m.img.zip
+          sha256sum -c hdsatelit-x5m.img.zip.sha256
 
       - name: Upload flashable image artifact
         uses: actions/upload-artifact@v4

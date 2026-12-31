@@ -316,7 +316,7 @@ def main() -> None:
         run(["tar", "--numeric-owner", "--same-owner", "-xpf", str(rootfs),
              "-C", str(slot1)])
 
-        if not (slot1 / "sbin" / "init").exists():
+        if not os.path.lexists(slot1 / "sbin" / "init"):
             fail("extracted HDSatelit rootfs has no /sbin/init")
 
         data_image = work / "data-partition.img"
