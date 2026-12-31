@@ -2437,6 +2437,7 @@ python hds_verify_x5m_media() {
         'etc/udev/rules.d/83-x5m-audio.rules',
         'usr/sbin/x5m-tuner',
         'usr/lib/x5m/first-audio-out',
+        'usr/bin/dreamaudiod',
         'usr/lib/x5m/libx5m-audio-route.so',
         'usr/lib/x5m/libx5m-grab.so',
         'usr/bin/grab',
@@ -2455,6 +2456,10 @@ python hds_verify_x5m_media() {
     module_sets = {
         'GX1137 frontend': ('gx1137_x5m.ko',),
         'X5M NIM bridge': ('x5m_nim.ko',),
+        'X5M front display': ('x5m_display.ko',),
+        'GTX file-video player': ('gtx_player_video.ko',),
+        'H.264 video decoder': ('amvdec_mh264.ko',),
+        'HEVC video decoder': ('amvdec_h265.ko',),
         'onboard Wi-Fi': ('88x2cs.ko', 'rtl88x2cs.ko'),
     }
     for label, names in module_sets.items():
