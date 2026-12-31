@@ -600,6 +600,7 @@ class App:
 			target = slotstate.rollback_target(SLOTDATA, set(self.slots), attempts, MAX_TRIES)
 			if target:
 				self.settings.setNext(target)
+				slotstate.finish_rollback(SLOTDATA)
 				log(f"slot: pending slot failed {attempts} times; rolling back to slot {target}")
 				return "rollback"
 			return "Enigma2 did not start 3 times in a row"
