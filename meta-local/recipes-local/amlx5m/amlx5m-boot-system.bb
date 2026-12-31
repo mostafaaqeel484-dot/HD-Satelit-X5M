@@ -101,7 +101,7 @@ pkg_postrm:${PN}:append() {
 FILES:${PN} = "${E2_PLUGIN} ${E2_COMPONENTS}/X5MLook.py ${bindir}/amlx5m-update \
     ${sbindir}/x5m-autostart ${sbindir}/x5m-ir-keymap ${libdir}/x5m ${libdir}/amlx5m ${sysconfdir}/udev/rules.d ${sysconfdir}/init.d \
     ${sysconfdir}/rcS.d/S30x5m-hdd ${sysconfdir}/rcS.d/S25x5m-wifi ${sysconfdir}/rcS.d/S41x5m-multiboot ${sysconfdir}/rc3.d/S99x5m-cpufreq ${sysconfdir}/rc6.d \
-    ${X5M_DATA} ${docdir}/amlx5m"
+    ${X5M_DATA} ${datadir}/amlx5m/VERSION ${docdir}/amlx5m"
 FILES:${PN} += "${sysconfdir}/rcS.d/S05x5m-video"
 
 RDEPENDS:${PN} = "python3-core python3-ctypes python3-fcntl python3-netclient util-linux-blkid util-linux-sfdisk e2fsprogs-mke2fs ir-keytable"
