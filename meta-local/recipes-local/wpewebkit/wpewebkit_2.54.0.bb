@@ -128,9 +128,15 @@ LEAD_SONAME = "libWPEWebKit-2.0.so"
 do_install:append() {
     rm -rf ${D}${libdir}/mimalloc-* ${D}${includedir}/mimalloc-* ${D}${libdir}/cmake/mimalloc-*
     rm -f ${D}${libdir}/pkgconfig/mimalloc.pc
-    rmdir --ignore-fail-on-non-empty ${D}${libdir}/cmake
+    if [ -d "${D}${libdir}/cmake" ]; then
+        rmdir --ignore-fail-on-non-empty "${D}${libdir}/cmake"
+    fi
     rm -f ${D}${datadir}/wpe-webkit-2.0/inspector.gresource
-    rmdir --ignore-fail-on-non-empty ${D}${datadir}/wpe-webkit-2.0 ${D}${datadir}
+    for dir in "${D}${datadir}/wpe-webkit-2.0" "${D}${datadir}"; do
+        if [ -d "$dir" ]; then
+            rmdir --ignore-fail-on-non-empty "$dir"
+        fi
+    done
 }
 # RBX2212A: on the HK1 RBOX R1 the folders of the two rmdir above may not exist (as on HD Satelit OS, PCP1312A 15.12)
 do_install:prepend:hk1rboxr1() {
