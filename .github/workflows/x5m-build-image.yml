@@ -11,6 +11,7 @@ on:
   push:
     branches:
       - work/x5m-usb-port
+      - feature/x5m-rootfs-ota
     paths:
       - "meta-local/**"
       - "enigma2/**"
@@ -358,7 +359,7 @@ jobs:
           fi
 
       - name: Verify signed OTA payload before release
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_ota && steps.rootfs_ota.outputs.signed == 'true' }}
+        if: ${{ steps.rootfs_ota.outputs.signed == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.publish_ota) || (github.event_name == 'push' && github.ref == 'refs/heads/feature/x5m-rootfs-ota')) }}
         run: |
           set -euo pipefail
           test -s dist/x5m-rootfs.json
@@ -369,7 +370,8 @@ jobs:
         run: echo "::warning::USB image build can continue, but OTA publication requires the trusted HDS_X5M_OTA_SIGNING_KEY secret."
 
       - name: Create draft X5M OTA release
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_ota && steps.rootfs_ota.outputs.signed == 'true' }}
+        if: ${{ steps.rootfs_ota.outputs.signed == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.publish_ota) || (github.event_name == 'push' && github.ref == 'refs/heads/feature/x5m-rootfs-ota')) }}
+        continue-on-error: true
         uses: softprops/action-gh-release@v2
         with:
           tag_name: x5m-0.8.3
