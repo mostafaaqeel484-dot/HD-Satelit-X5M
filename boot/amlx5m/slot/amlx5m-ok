@@ -15,7 +15,13 @@ case "${1:-start}" in start) ;; *) exit 0 ;; esac
     [ -b "$data" ] || exit 0
     dir=/run/amlx5m-ok.$$
     mkdir -p "$dir" && mount -t ext4 "$data" "$dir" || exit 0
-    [ -d "$dir/amlx5m" ] && echo 0 > "$dir/amlx5m/tries"
+    slot=$(awk '$5 == "/" && $4 ~ /^\/linuxrootfs[1-4]$/ { sub("^/linuxrootfs", "", $4); print $4; exit }' /proc/1/mountinfo)
+    if [ -n "$slot" ] && [ -d "$dir/amlx5m" ]; then
+        printf '%s\n' "$slot" > "$dir/amlx5m/good-slot.new"
+        mv "$dir/amlx5m/good-slot.new" "$dir/amlx5m/good-slot"
+        rm -f "$dir/amlx5m/pending-slot" "$dir/amlx5m/pending-slot.new"
+        printf '0\n' > "$dir/amlx5m/tries"
+    fi
     umount "$dir"
     rmdir "$dir"
 ) </dev/null >/dev/null 2>&1 &
