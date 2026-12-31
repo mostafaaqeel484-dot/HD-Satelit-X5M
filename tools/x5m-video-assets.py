@@ -3,7 +3,6 @@
 """Validate and safely stage the exact S905X5M video-TEE payload."""
 import argparse
 import hashlib
-import struct
 import tarfile
 from pathlib import Path, PurePosixPath
 
@@ -58,27 +57,14 @@ def extract_video(archive, destination):
         print(f"verified and installed {name} ({len(data)} bytes)")
     print(f"Verified all {len(found)} S905X5M video-TEE payloads")
 
-def check_dtb(filename):
-    data = Path(filename).read_bytes()
-    if len(data) != 90240:
-        raise SystemExit(f"{filename}: unexpected DTB size {len(data)}")
-    magic, total_size = struct.unpack(">II", data[:8])
-    if magic != 0xD00DFEED or total_size != len(data):
-        raise SystemExit(f"{filename}: invalid flattened-device-tree header")
-    if b"s7d_s905x5m_bm201-4g" not in data:
-        raise SystemExit(f"{filename}: expected S905X5M BM201 compatible string not found")
-    print(f"{filename}: S905X5M BM201 DTB verified ({len(data)} bytes)")
-
 def main():
     parser = argparse.ArgumentParser()
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("list"); p.add_argument("archive")
     p = sub.add_parser("extract-video"); p.add_argument("archive"); p.add_argument("destination")
-    p = sub.add_parser("check-dtb"); p.add_argument("dtb")
     args = parser.parse_args()
     if args.command == "list": list_archive(args.archive)
     elif args.command == "extract-video": extract_video(args.archive, args.destination)
-    elif args.command == "check-dtb": check_dtb(args.dtb)
 
 if __name__ == "__main__":
     main()
