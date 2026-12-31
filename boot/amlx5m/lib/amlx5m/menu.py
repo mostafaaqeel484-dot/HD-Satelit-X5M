@@ -13,7 +13,7 @@ import sys
 import threading
 import time
 
-from . import android, boot, i18n, net, remote, screen, storage, teach, ui, update
+from . import android, boot, i18n, net, remote, screen, slotstate, storage, teach, ui, update
 
 RUN = "/run/amlx5m"
 SLOTDATA = "/slotdata"     # data partition, mounted once (rw) and handed to /init
@@ -109,6 +109,7 @@ class App:
 				info = boot.slotInfo(SLOTDATA, slot)
 				if info:
 					self.slots[slot] = info
+			slotstate.ensure_good(SLOTDATA, set(self.slots))
 		except OSError as error:
 			log(error)
 		finally:
@@ -594,7 +595,13 @@ class App:
 				except OSError:
 					pass
 			return "Asked for by the file amlx5m/recovery"
-		if self.tries() >= MAX_TRIES:
+		attempts = self.tries()
+		if attempts >= MAX_TRIES:
+			target = slotstate.rollback_target(SLOTDATA, set(self.slots), attempts, MAX_TRIES)
+			if target:
+				self.settings.setNext(target)
+				log(f"slot: pending slot failed {attempts} times; rolling back to slot {target}")
+				return "rollback"
 			return "Enigma2 did not start 3 times in a row"
 		return None
 
@@ -663,7 +670,11 @@ def run(mode):
 			rebootTo("android")
 			return 1
 		emergency = app.emergencyReason()
-		if emergency:
+		if emergency == "rollback":
+			target = app.settings.next()
+			log(f"automatic rollback: starting confirmed slot {target}")
+			choice = app.bootMenu(target if target in boot.SLOTS else 1)
+		elif emergency:
 			log(f"emergency recovery: {emergency}")
 			app.setTries(0)
 			choice = "emergency"
