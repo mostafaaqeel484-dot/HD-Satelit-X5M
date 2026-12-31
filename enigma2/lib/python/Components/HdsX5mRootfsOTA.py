@@ -161,9 +161,9 @@ def _full_data_mount(data_device):
                 left, separator, right = line.partition(" - ")
                 fields = left.split()
                 after = right.split()
-                if (separator and len(fields) >= 5 and len(after) >= 2 and
-                        fields[3] == "/" and after[0] == "ext4" and
-                        os.path.realpath(after[1]) == wanted):
+                if (separator and len(fields) >= 6 and len(after) >= 2 and
+                        fields[3] == "/" and "rw" in fields[5].split(",") and
+                        after[0] == "ext4" and os.path.realpath(after[1]) == wanted):
                     return fields[4]
     except OSError:
         pass
@@ -282,17 +282,17 @@ class X5MRootfsOTA:
         if not data_uuid:
             raise OTAError("X5M data partition has no UUID")
 
-        data_root = _full_data_mount(data_node)
+        full_data_mount = _full_data_mount(data_node)
+        data_root = full_data_mount or "/run/x5m-rootfs-ota/data"
         mounted_data = False
-        if not data_root:
-            data_root = "/run/x5m-rootfs-ota/data"
+        if not full_data_mount:
             os.makedirs(data_root, exist_ok=True)
         boot_root = "/run/x5m-rootfs-ota/boot"
         os.makedirs(boot_root, exist_ok=True)
         mounted_boot = False
         archive = os.path.join(data_root, ".x5m-rootfs-" + manifest["version"] + ".tar.bz2")
         try:
-            if not _full_data_mount(data_node):
+            if not full_data_mount:
                 storage.mount(data_node, data_root, "ext4", "rw,noatime")
                 mounted_data = True
             good = slotstate.ensure_good(data_root, {active})
