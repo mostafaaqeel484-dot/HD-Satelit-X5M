@@ -109,3 +109,4 @@ hds_lib_python_Screens_install_PYTHON += lib/python/Screens/HdsCompletari.py
 hds_lib_python_Screens_install_PYTHON += lib/python/Screens/HdsComenziEcran.py
 hds_lib_python_Screens_install_PYTHON += lib/python/Screens/HdsReteaWifiReceptor.py
 hds_lib_python_Screens_install_PYTHON += lib/python/Screens/HdsCron.py
+hds_lib_python_Screens_install_PYTHON += lib/python/Screens/HdsX5mRootfsOTA.py
