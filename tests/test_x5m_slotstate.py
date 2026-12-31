@@ -38,6 +38,9 @@ class SlotStateTests(unittest.TestCase):
         slotstate.begin(self.root, 2, {1, 2})
         self.put("tries", 3)
         self.assertEqual(slotstate.rollback_target(self.root, {1, 2}, 3), 1)
+        # The caller first writes STARTUP to the fallback, then commits this state.
+        self.assertEqual(slotstate.read_pending(self.root), 2)
+        slotstate.finish_rollback(self.root)
         self.assertIsNone(slotstate.read_pending(self.root))
         self.assertEqual(slotstate._read(os.path.join(self.root, "amlx5m", "tries")), "0")
 
