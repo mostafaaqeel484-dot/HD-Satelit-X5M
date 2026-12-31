@@ -120,7 +120,8 @@ def inspect_archive(archive, expected_sha256, expected_size, kernel_release,
 
 def install_archive(archive, data_root, slot, active_slot, good_slot,
                     expected_sha256, expected_size, kernel_release,
-                    machine="hdsx5m", log=print, replace=False, pending_slot=None):
+                    machine="hdsx5m", log=print, replace=False, pending_slot=None,
+                    post_extract=None):
     """Extract to a hidden staging directory and atomically publish an inactive slot.
 
     The active, confirmed-good and pending slots are never modified. Replacing an older
@@ -181,6 +182,8 @@ def install_archive(archive, data_root, slot, active_slot, good_slot,
         with open(model, encoding="utf-8", errors="replace") as stream:
             if not re.search(rf"(?m)^machine={re.escape(machine)}\s*$", stream.read(64 * 1024)):
                 raise RootfsError(f"extracted rootfs is not for {machine}")
+        if post_extract is not None:
+            post_extract(stage)
         os.sync()
         if target_exists:
             os.replace(target, backup)
