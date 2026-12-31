@@ -294,8 +294,9 @@ jobs:
       - name: Upload flashable image artifact
         uses: actions/upload-artifact@v4
         with:
-          name: hdsatelit-x5m-img
+          name: SDcard.Zip.img
           path: |
+            dist/hdsatelit-x5m.img
             dist/hdsatelit-x5m.img.zip
             dist/hdsatelit-x5m.img.zip.sha256
           if-no-files-found: error
