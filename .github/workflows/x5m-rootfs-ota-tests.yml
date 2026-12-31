@@ -8,7 +8,14 @@ on:
       - "boot/amlx5m/lib/amlx5m/slotstate.py"
       - "boot/amlx5m/lib/amlx5m/rootfs_update.py"
       - "boot/amlx5m/lib/amlx5m/menu.py"
+      - "boot/amlx5m/lib/amlx5m/boot.py"
       - "boot/amlx5m/slot/amlx5m-ok"
+      - "enigma2/lib/python/Components/HdsX5mRootfsOTA.py"
+      - "enigma2/lib/python/Screens/HdsX5mRootfsOTA.py"
+      - "enigma2/lib/python/Screens/HdsImagineOnline.py"
+      - "meta-local/recipes-local/amlx5m/amlx5m-boot-system.bb"
+      - "meta-local/recipes-local/images/hdsatelit-image.bb"
+      - "tools/x5m-rootfs-manifest.py"
       - "image/x5m-usb-image.py"
       - "tests/test_x5m_*.py"
       - ".github/workflows/x5m-rootfs-ota-tests.yml"
@@ -33,6 +40,10 @@ jobs:
             boot/amlx5m/lib/amlx5m/slotstate.py \
             boot/amlx5m/lib/amlx5m/rootfs_update.py \
             boot/amlx5m/lib/amlx5m/menu.py \
+            enigma2/lib/python/Components/HdsX5mRootfsOTA.py \
+            enigma2/lib/python/Screens/HdsX5mRootfsOTA.py \
+            enigma2/lib/python/Screens/HdsImagineOnline.py \
+            tools/x5m-rootfs-manifest.py \
             image/x5m-usb-image.py
       - name: Slot-state and rootfs archive tests
         run: python -m unittest discover -s tests -p 'test_x5m_*.py' -v
