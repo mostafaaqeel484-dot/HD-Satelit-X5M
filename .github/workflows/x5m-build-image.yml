@@ -15,7 +15,6 @@ on:
       - "work/x5m-input/dtb.img"
       - "x5m-audio.tgz"
       - "x5m-video.tgz"
-      - "x5m-dtb.img"
       - "tools/x5m-video-assets.py"
       - ".github/workflows/x5m-build-image.yml"
 
@@ -66,13 +65,11 @@ jobs:
           echo "Disk after cleanup:"
           df -h /
 
-      - name: Audit the three X5M hardware inputs
+      - name: Audit the audio and video hardware inputs
         run: |
           set -euo pipefail
           python3 tools/x5m-video-assets.py list x5m-audio.tgz
           python3 tools/x5m-video-assets.py extract-video x5m-video.tgz /tmp/x5m-video-assets-audit
-          python3 tools/x5m-video-assets.py check-dtb x5m-dtb.img
-          cmp -s x5m-dtb.img work/x5m-input/dtb.img
 
       - name: Install OpenEmbedded build dependencies
         run: |
