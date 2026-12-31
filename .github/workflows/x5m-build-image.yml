@@ -341,8 +341,8 @@ jobs:
             echo "::warning::HDS_X5M_OTA_SIGNING_KEY is not configured; the rootfs OTA archive will be an unsigned build artifact only."
             echo "signed=false" >> "$GITHUB_OUTPUT"
           else
-            python3 -m pip install --user cryptography
-            if python3 tools/x5m-rootfs-manifest.py \
+            python3 -m pip install --target /tmp/x5m-sign-python cryptography
+            if PYTHONPATH=/tmp/x5m-sign-python python3 tools/x5m-rootfs-manifest.py \
               --archive dist/x5m-rootfs.tar.bz2 \
               --version 0.8.3 \
               --kernel-release "$KERNEL_RELEASE" \
