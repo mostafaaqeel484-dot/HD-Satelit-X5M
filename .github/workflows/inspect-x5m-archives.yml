@@ -1,0 +1,36 @@
+name: Inspect X5M audio and video archives
+
+on:
+  push:
+    branches:
+      - work/x5m-usb-port
+    paths:
+      - ".github/workflows/inspect-x5m-archives.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+      - name: Inspect archive contents without extracting to the runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          for archive in x5m-audio.tgz x5m-video.tgz; do
+            test -s "$archive"
+            echo "===== $archive ====="
+            sha256sum "$archive"
+            gzip -t "$archive"
+            tar -tzvf "$archive"
+            echo "===== file types ====="
+            while IFS= read -r member; do
+              [ -n "$member" ] || continue
+              tar -xOf "$archive" "$member" 2>/dev/null | file -
+            done < <(tar -tzf "$archive" | head -n 100)
+          done
