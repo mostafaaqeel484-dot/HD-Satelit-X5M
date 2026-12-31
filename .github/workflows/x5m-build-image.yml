@@ -7,7 +7,7 @@ on:
         description: "Create a draft signed X5M OTA release (requires HDS_X5M_OTA_SIGNING_KEY secret)"
         required: false
         type: boolean
-        default: false
+        default: true
   push:
     branches:
       - work/x5m-usb-port
@@ -342,25 +342,34 @@ jobs:
             echo "signed=false" >> "$GITHUB_OUTPUT"
           else
             python3 -m pip install --user cryptography
-            python3 tools/x5m-rootfs-manifest.py \
+            if python3 tools/x5m-rootfs-manifest.py \
               --archive dist/x5m-rootfs.tar.bz2 \
               --version 0.8.3 \
               --kernel-release "$KERNEL_RELEASE" \
               --release-tag x5m-0.8.3 \
               --manifest dist/x5m-rootfs.json \
-              --signature dist/x5m-rootfs.json.sig
-            echo "signed=true" >> "$GITHUB_OUTPUT"
+              --signature dist/x5m-rootfs.json.sig; then
+              echo "signed=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "::warning::X5M rootfs OTA manifest signing failed; the USB image will still be uploaded, but no OTA release will be created."
+              rm -f dist/x5m-rootfs.json dist/x5m-rootfs.json.sig
+              echo "signed=false" >> "$GITHUB_OUTPUT"
+            fi
           fi
 
       - name: Verify signed OTA payload before release
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_ota }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_ota && steps.rootfs_ota.outputs.signed == 'true' }}
         run: |
           set -euo pipefail
           test -s dist/x5m-rootfs.json
           test -s dist/x5m-rootfs.json.sig
 
+      - name: Explain why OTA release was not created
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_ota && steps.rootfs_ota.outputs.signed != 'true' }}
+        run: echo "::warning::USB image build can continue, but OTA publication requires the trusted HDS_X5M_OTA_SIGNING_KEY secret."
+
       - name: Create draft X5M OTA release
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_ota }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_ota && steps.rootfs_ota.outputs.signed == 'true' }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: x5m-0.8.3
