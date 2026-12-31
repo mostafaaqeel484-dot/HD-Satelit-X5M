@@ -130,6 +130,10 @@ class Settings:
 def slotInfo(dataRoot, slot):
 	"""{distro, version, date, text} of the image in a slot, None if the slot is empty."""
 	root = os.path.join(dataRoot, f"linuxrootfs{slot}")
+	# A hidden staging marker means an OTA was interrupted before the slot was
+	# atomically published. Never offer that directory as a bootable system.
+	if os.path.exists(os.path.join(root, ".hds-rootfs-staging")):
+		return None
 	if not (os.path.exists(os.path.join(root, "sbin", "init")) or os.path.islink(os.path.join(root, "sbin", "init"))):
 		return None
 	info = {}
