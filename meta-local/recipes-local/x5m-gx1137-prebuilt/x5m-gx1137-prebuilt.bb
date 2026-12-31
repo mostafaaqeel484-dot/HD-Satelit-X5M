@@ -95,17 +95,15 @@ PY
 
     install -D -m 0644 "$module" \
         "${D}${nonarch_base_libdir}/modules/${KERNEL_VERSION}/extra/gx1137/gx1137_x5m.ko"
-    # Manual/diagnostic entry point only. It is not registered in rcS until the
-    # exact receiver DTB has been verified; it checks the real FE ioctl before
-    # loading x5m_nim and configuring the demux path.
+    # Start the verified GX1137 frontend during rcS, after base X5M services.
     install -D -m 0755 ${UNPACKDIR}/x5m-tuner "${D}${sbindir}/x5m-tuner"
     install -D -m 0755 ${UNPACKDIR}/x5m-tuner-init "${D}${sysconfdir}/init.d/x5m-tuner"
     install -d "${D}${sysconfdir}/rcS.d"
-    ln -s ../init.d/x5m-tuner "${D}${sysconfdir}/rcS.d/S65x5m-tuner"
+    ln -s ../init.d/x5m-tuner "${D}${sysconfdir}/rcS.d/S81x5m-tuner"
 }
 
 # Keep the requested recipe name as a small meta-package; kernel-module-split
 # owns the actual .ko subpackage and its depmod integration.
 ALLOW_EMPTY:${PN} = "1"
 RDEPENDS:${PN} = "kernel-module-gx1137-x5m-${KERNEL_VERSION} python3-core"
-FILES:${PN} += "${sbindir}/x5m-tuner ${sysconfdir}/init.d/x5m-tuner ${sysconfdir}/rcS.d/S65x5m-tuner"
+FILES:${PN} += "${sbindir}/x5m-tuner ${sysconfdir}/init.d/x5m-tuner ${sysconfdir}/rcS.d/S81x5m-tuner"

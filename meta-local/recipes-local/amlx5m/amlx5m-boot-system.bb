@@ -78,6 +78,12 @@ do_install() {
     install -m 0644 ${S}/amlx5m/COPYING ${S}/amlx5m/README.md \
         ${S}/amlx5m/UPSTREAM-REVISION.txt ${D}${docdir}/amlx5m/
     install -m 0644 ${S}/amlx5m/PORTING-NOTES.md ${D}${docdir}/amlx5m/
+
+    # S905X5M TEE video firmware preload service. Vendor TEE payload is installed
+    # separately by the device owner; only the loader and init service are public.
+    install -m 0755 ${S}/amlx5m/slot/x5m-video-init.py ${D}${libdir}/x5m/video-init.py
+    install -m 0755 ${S}/amlx5m-platform/x5m-video ${D}${sysconfdir}/init.d/x5m-video
+    ln -s ../init.d/x5m-video ${D}${sysconfdir}/rcS.d/S05x5m-video
 }
 
 pkg_postinst:${PN}:append() {
@@ -93,5 +99,6 @@ FILES:${PN} = "${E2_PLUGIN} ${E2_COMPONENTS}/X5MLook.py ${bindir}/amlx5m-update 
     ${sbindir}/x5m-autostart ${sbindir}/x5m-ir-keymap ${libdir}/x5m ${libdir}/amlx5m ${sysconfdir}/udev/rules.d ${sysconfdir}/init.d \
     ${sysconfdir}/rcS.d/S30x5m-hdd ${sysconfdir}/rcS.d/S41x5m-multiboot ${sysconfdir}/rc3.d/S99x5m-cpufreq ${sysconfdir}/rc6.d \
     ${X5M_DATA} ${docdir}/amlx5m"
+FILES:${PN} += "${sysconfdir}/rcS.d/S05x5m-video"
 
 RDEPENDS:${PN} = "python3-core python3-ctypes python3-fcntl util-linux-blkid util-linux-sfdisk e2fsprogs-mke2fs ir-keytable"
