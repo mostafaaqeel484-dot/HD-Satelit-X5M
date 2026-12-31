@@ -137,6 +137,11 @@ do_install:prepend:hk1rboxr1() {
     mkdir -p ${D}${libdir}/cmake ${D}${datadir}/wpe-webkit-2.0
 }
 
+# X5M: ensure the directories exist before the shared cleanup commands.
+do_install:prepend:hdsx5m() {
+    mkdir -p ${D}${libdir}/cmake ${D}${datadir}/wpe-webkit-2.0
+}
+
 FILES:${PN} += "${libdir}/wpe-webkit*/injected-bundle/libWPEInjectedBundle.so"
 
 # glib-networking da TLS pentru libsoup (https); fara el paginile https nu se deschid.
