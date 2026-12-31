@@ -188,7 +188,8 @@ def _copy_user_settings(target_root, settings_text):
     except ImportError as error:
         raise OTAError("cannot load the existing settings-preservation rules: " + str(error))
     try:
-        files = image_update._fisiereDeCopiat(True)
+        files = [(source, "etc/enigma2/" + relative)
+                 for source, relative in image_update._fisiereDeCopiat(True)]
         copy_regular_files(files, target_root)
         if settings_text is None:
             settings_text = image_update._textSetari()
