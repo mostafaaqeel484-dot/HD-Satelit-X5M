@@ -1,6 +1,7 @@
 import json
 import os
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "enigma2", "lib", "python"))
@@ -63,6 +64,27 @@ class ManifestTests(unittest.TestCase):
         data = dict(self.manifest, version="../0.8.3")
         with self.assertRaises(ota.OTAError):
             ota.validate_manifest(json.dumps(data).encode(), self.signature, self.verify_ok)
+
+    def test_copies_only_regular_allowlisted_settings_files(self):
+        with tempfile.TemporaryDirectory() as source_root, tempfile.TemporaryDirectory() as target_root:
+            source = os.path.join(source_root, "settings")
+            with open(source, "w") as stream:
+                stream.write("config.tv.lastservice=service")
+            link = os.path.join(source_root, "linked")
+            os.symlink(source, link)
+            copied = ota.copy_regular_files(
+                [(source, "etc/enigma2/settings"), (link, "etc/enigma2/linked")],
+                target_root,
+            )
+            self.assertEqual(copied, ["etc/enigma2/settings"])
+            with open(os.path.join(target_root, "etc/enigma2/settings")) as stream:
+                self.assertEqual(stream.read(), "config.tv.lastservice=service")
+            self.assertFalse(os.path.lexists(os.path.join(target_root, "etc/enigma2/linked")))
+
+    def test_refuses_path_traversal_in_settings_copy(self):
+        with tempfile.TemporaryDirectory() as target_root:
+            with self.assertRaises(ota.OTAError):
+                ota.copy_regular_files([("/etc/passwd", "../outside")], target_root)
 
 
 if __name__ == "__main__":
