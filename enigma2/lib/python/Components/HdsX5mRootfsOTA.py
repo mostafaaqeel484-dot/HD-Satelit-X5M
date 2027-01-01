@@ -55,8 +55,11 @@ def validate_manifest(raw, signature, verify):
         raise OTAError("release has no rootfs archive")
     url = rootfs.get("url", "")
     parsed = urlsplit(url)
-    if parsed.scheme != "https" or parsed.netloc != "github.com" or not url.startswith(ARCHIVE_PREFIX) or parsed.query or parsed.fragment:
-        raise OTAError("rootfs archive URL is outside the trusted X5M release repository")
+    expected_path = "/mostafaaqeel484-dot/HD-Satelit-X5M/releases/download/x5m-%s/x5m-rootfs.tar.bz2" % data["version"]
+    if (parsed.scheme != "https" or parsed.netloc != "github.com" or
+            not url.startswith(ARCHIVE_PREFIX) or parsed.path != expected_path or
+            parsed.query or parsed.fragment):
+        raise OTAError("rootfs archive URL does not match the signed X5M version and release repository")
     if not re.fullmatch(r"[0-9a-f]{64}", str(rootfs.get("sha256", ""))):
         raise OTAError("rootfs SHA-256 is invalid")
     try:
