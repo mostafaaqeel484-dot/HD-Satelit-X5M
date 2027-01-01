@@ -341,7 +341,7 @@ jobs:
           stage = Path("dist/x5m-package")
           stage.mkdir(parents=True, exist_ok=True)
           imageversion = stage / "imageversion"
-          imageversion.write_text(f"HD-Satelit X5M {version} (EMMC)\\n", encoding="ascii")
+          imageversion.write_text(f"HD-Satelit X5M {version} (EMMC)\n", encoding="ascii")
           kernel_bin = stage / "kernel.bin"
           with kernel.open("rb") as src, kernel_bin.open("wb") as dst:
               dst.write(src.read())
@@ -364,7 +364,7 @@ jobs:
               if bad:
                   raise SystemExit(f"ZIP CRC failure: {bad}")
           digest = hashlib.sha256(out.read_bytes()).hexdigest()
-          Path("dist/x5m_emmc.zip.sha256").write_text(f"{digest}  x5m_emmc.zip\\n", encoding="ascii")
+          Path("dist/x5m_emmc.zip.sha256").write_text(f"{digest}  x5m_emmc.zip\n", encoding="ascii")
           print("Verified x5m_emmc.zip")
           print("imageversion:", imageversion.read_text().strip())
           print("kernel.bin: 64 MiB")
