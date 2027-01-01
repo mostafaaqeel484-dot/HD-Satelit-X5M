@@ -57,8 +57,8 @@ def main():
         raise SystemExit("invalid image version")
     if not re.fullmatch(r"[A-Za-z0-9._+-]{1,128}", args.kernel_release):
         raise SystemExit("invalid kernel release")
-    if not re.fullmatch(r"x5m-[0-9.]+", args.release_tag):
-        raise SystemExit("invalid X5M release tag")
+    if args.release_tag != "x5m-" + args.version:
+        raise SystemExit("X5M release tag must match the manifest version")
 
     archive = Path(args.archive)
     if not archive.is_file() or archive.stat().st_size <= 0:
