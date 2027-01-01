@@ -312,6 +312,76 @@ jobs:
           unzip -t hdsatelit-x5m.img.zip
           sha256sum -c hdsatelit-x5m.img.zip.sha256
 
+      - name: Package X5M three-file EMMC-layout archive
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import tarfile
+          import zipfile
+          from pathlib import Path
+
+          rootfs = Path("tmp/deploy/images/hdsx5m/hdsatelit-image-hdsx5m.tar.bz2")
+          kernel = Path("work/x5m-input/amlx5m-kernel.img")
+          version = Path("boot/amlx5m/VERSION").read_text(encoding="ascii").strip()
+          if not rootfs.is_file() or rootfs.stat().st_size == 0:
+              raise SystemExit("missing built rootfs archive")
+          if not kernel.is_file() or kernel.stat().st_size == 0:
+              raise SystemExit("missing X5M boot kernel")
+          with tarfile.open(rootfs, "r:bz2") as tf:
+              names = {m.name.lstrip("./") for m in tf.getmembers()}
+              if not any(n == "sbin/init" or n.endswith("/sbin/init") for n in names):
+                  raise SystemExit("rootfs archive has no sbin/init")
+          # The X5M USB image builder validates this Android boot image and
+          # stores it in a 64 MiB raw kernel partition. Reuse that same payload.
+          if kernel.stat().st_size > 64 * 1024 * 1024:
+              raise SystemExit("kernel exceeds the X5M 64 MiB kernel partition")
+          out = Path("dist/x5m_emmc.zip")
+          stage = Path("dist/x5m-package")
+          stage.mkdir(parents=True, exist_ok=True)
+          imageversion = stage / "imageversion"
+          imageversion.write_text(f"HD-Satelit X5M {version} (EMMC)\\n", encoding="ascii")
+          kernel_bin = stage / "kernel.bin"
+          with kernel.open("rb") as src, kernel_bin.open("wb") as dst:
+              dst.write(src.read())
+              dst.truncate(64 * 1024 * 1024)
+          rootfs_out = stage / "rootfs.tar.bz2"
+          rootfs_out.write_bytes(rootfs.read_bytes())
+          with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=1) as z:
+              z.write(imageversion, "x5m/imageversion")
+              z.write(kernel_bin, "x5m/kernel.bin")
+              z.write(rootfs_out, "x5m/rootfs.tar.bz2")
+          with zipfile.ZipFile(out) as z:
+              expected = {"x5m/imageversion", "x5m/kernel.bin", "x5m/rootfs.tar.bz2"}
+              if set(z.namelist()) != expected:
+                  raise SystemExit("archive layout mismatch")
+              if z.getinfo("x5m/kernel.bin").file_size != 64 * 1024 * 1024:
+                  raise SystemExit("kernel.bin is not exactly 64 MiB")
+              if z.getinfo("x5m/imageversion").file_size != 28:
+                  raise SystemExit("imageversion is not 28 bytes")
+              bad = z.testzip()
+              if bad:
+                  raise SystemExit(f"ZIP CRC failure: {bad}")
+          digest = hashlib.sha256(out.read_bytes()).hexdigest()
+          Path("dist/x5m_emmc.zip.sha256").write_text(f"{digest}  x5m_emmc.zip\\n", encoding="ascii")
+          print("Verified x5m_emmc.zip")
+          print("imageversion:", imageversion.read_text().strip())
+          print("kernel.bin: 64 MiB")
+          print("rootfs.tar.bz2:", rootfs_out.stat().st_size, "bytes")
+          print("sha256:", digest)
+          PY
+
+      - name: Upload X5M EMMC-layout archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: x5m_emmc.zip
+          path: |
+            dist/x5m_emmc.zip
+            dist/x5m_emmc.zip.sha256
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Prepare X5M rootfs OTA payload
         id: rootfs_ota
         env:
