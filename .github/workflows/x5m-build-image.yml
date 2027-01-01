@@ -371,16 +371,15 @@ jobs:
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_ota && steps.rootfs_ota.outputs.signed != 'true' }}
         run: echo "::warning::USB image build can continue, but OTA publication requires the trusted HDS_X5M_OTA_SIGNING_KEY secret."
 
-      - name: Create draft X5M OTA release
+      - name: Publish signed X5M OTA release
         if: ${{ steps.rootfs_ota.outputs.signed == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.publish_ota) || (github.event_name == 'push' && github.ref == 'refs/heads/feature/x5m-rootfs-ota')) }}
-        continue-on-error: true
         uses: softprops/action-gh-release@v2
         with:
           tag_name: x5m-0.8.4
           name: HD Satelit X5M 0.8.4 OTA
-          draft: true
+          draft: false
           prerelease: false
-          make_latest: false
+          make_latest: true
           files: |
             dist/x5m-rootfs.tar.bz2
             dist/x5m-rootfs.json
